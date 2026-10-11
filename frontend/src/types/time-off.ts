@@ -1,4 +1,8 @@
-export type TimeOffStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+export type TimeOffStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "CANCELLED";
 
 export interface TimeOffType {
   id: string;

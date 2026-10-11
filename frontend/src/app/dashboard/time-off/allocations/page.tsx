@@ -56,6 +56,7 @@ function NewAllocationDialog({ onCreated }: { onCreated: () => void }) {
     e.preventDefault();
     setSaving(true);
     setError(null);
+
     try {
       await timeOffApi.createAllocation({
         employee_id: employeeId,
@@ -63,6 +64,7 @@ function NewAllocationDialog({ onCreated }: { onCreated: () => void }) {
         year: Number(year),
         allocated_days: Number(allocatedDays),
       });
+
       setOpen(false);
       setEmployeeId("");
       setTypeId("");
@@ -82,10 +84,12 @@ function NewAllocationDialog({ onCreated }: { onCreated: () => void }) {
       <DialogTrigger render={<Button />}>
         <Plus /> New allocation
       </DialogTrigger>
+
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New time-off allocation</DialogTitle>
         </DialogHeader>
+
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1.5">
             <Label>Employee</Label>
@@ -102,6 +106,7 @@ function NewAllocationDialog({ onCreated }: { onCreated: () => void }) {
               </SelectContent>
             </Select>
           </div>
+
           <div className="space-y-1.5">
             <Label>Time-off type</Label>
             <Select value={typeId} onValueChange={setTypeId}>
@@ -117,6 +122,7 @@ function NewAllocationDialog({ onCreated }: { onCreated: () => void }) {
               </SelectContent>
             </Select>
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="year">Year</Label>
@@ -128,6 +134,7 @@ function NewAllocationDialog({ onCreated }: { onCreated: () => void }) {
                 required
               />
             </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="days">Allocated days</Label>
               <Input
@@ -140,11 +147,13 @@ function NewAllocationDialog({ onCreated }: { onCreated: () => void }) {
               />
             </div>
           </div>
+
           {error && (
             <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
           )}
+
           <DialogFooter>
             <DialogClose render={<Button variant="outline" type="button" />}>
               Cancel
@@ -168,6 +177,7 @@ export default function AllocationsPage() {
     const emp = employees?.find((e) => e.id === id);
     return emp ? `${emp.first_name} ${emp.last_name}` : id;
   };
+
   const typeName = (id: string) => types?.find((t) => t.id === id)?.name ?? id;
 
   return (
@@ -177,8 +187,10 @@ export default function AllocationsPage() {
         description="Allocated vs. used balances — approved requests consume this automatically."
         actions={<NewAllocationDialog onCreated={reload} />}
       />
+
       <div className="pp-page-content flex-1 space-y-4 p-4 sm:p-6">
         {error && <ErrorBanner message={error} />}
+
         {loading ? (
           <LoadingBanner label="Loading allocations…" />
         ) : !allocations || allocations.length === 0 ? (
@@ -200,6 +212,7 @@ export default function AllocationsPage() {
                   <TableHead>Remaining</TableHead>
                 </TableRow>
               </TableHeader>
+
               <TableBody>
                 {allocations.map((a) => (
                   <TableRow key={a.id}>

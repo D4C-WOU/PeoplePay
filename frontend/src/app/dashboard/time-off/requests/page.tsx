@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Check, Plus, X, Ban } from "lucide-react";
+import { CalendarDays, Check, Plus, X } from "lucide-react";
 
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,7 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const { data: employees } = useEmployees();
   const { data: types } = useTimeOffTypes(true);
+
   const [employeeId, setEmployeeId] = useState("");
   const [typeId, setTypeId] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -59,6 +60,7 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
     e.preventDefault();
     setSaving(true);
     setError(null);
+
     try {
       await timeOffApi.createRequest({
         employee_id: employeeId,
@@ -67,6 +69,7 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
         end_date: endDate,
         reason: reason || undefined,
       });
+
       setOpen(false);
       setEmployeeId("");
       setTypeId("");
@@ -88,10 +91,12 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
       <DialogTrigger render={<Button />}>
         <Plus /> New request
       </DialogTrigger>
+
       <DialogContent className="w-[calc(100%-2rem)] max-w-2xl">
         <DialogHeader>
           <DialogTitle>New time-off request</DialogTitle>
         </DialogHeader>
+
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1.5">
             <Label>Employee</Label>
@@ -108,6 +113,7 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
               </SelectContent>
             </Select>
           </div>
+
           <div className="space-y-1.5">
             <Label>Time-off type</Label>
             <Select value={typeId} onValueChange={setTypeId}>
@@ -123,6 +129,7 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
               </SelectContent>
             </Select>
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="start">Start date</Label>
@@ -134,6 +141,7 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
                 required
               />
             </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="end">End date</Label>
               <Input
@@ -141,10 +149,12 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
+                min={startDate || undefined}
                 required
               />
             </div>
           </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="reason">Reason (optional)</Label>
             <Textarea
@@ -153,11 +163,13 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
+
           {error && (
             <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
           )}
+
           <DialogFooter>
             <DialogClose render={<Button variant="outline" type="button" />}>
               Cancel
@@ -174,14 +186,18 @@ function NewRequestDialog({ onCreated }: { onCreated: () => void }) {
 
 export default function TimeOffRequestsPage() {
   const [status, setStatus] = useState<string>("all");
+
   const { data: employees } = useEmployees();
   const { data: types } = useTimeOffTypes();
+
   const {
     data: requests,
     loading,
     error,
     reload,
-  } = useTimeOffRequests({ status: status === "all" ? undefined : status });
+  } = useTimeOffRequests({
+    status: status === "all" ? undefined : status,
+  });
 
   const [rowBusy, setRowBusy] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
@@ -190,14 +206,20 @@ export default function TimeOffRequestsPage() {
     const emp = employees?.find((e) => e.id === id);
     return emp ? `${emp.first_name} ${emp.last_name}` : id;
   };
+
   const typeName = (id: string) => types?.find((t) => t.id === id)?.name ?? id;
 
   async function handleAction(id: string, action: "approve" | "reject") {
     setRowBusy(id + action);
     setRowError(null);
+
     try {
-      if (action === "approve") await timeOffApi.approve(id);
-      if (action === "reject") await timeOffApi.reject(id);
+      if (action === "approve") {
+        await timeOffApi.approve(id);
+      } else {
+        await timeOffApi.reject(id);
+      }
+
       reload();
     } catch (err) {
       setRowError(
@@ -215,6 +237,7 @@ export default function TimeOffRequestsPage() {
         description="Pending → Approved / Refused. Approvals reduce the employee's allocation."
         actions={<NewRequestDialog onCreated={reload} />}
       />
+
       <div className="pp-page-content flex-1 space-y-4 p-4 sm:p-6">
         <div className="flex justify-center">
           <Select value={status} onValueChange={setStatus}>
@@ -232,6 +255,7 @@ export default function TimeOffRequestsPage() {
 
         {error && <ErrorBanner message={error} />}
         {rowError && <ErrorBanner message={rowError} />}
+
         {loading ? (
           <LoadingBanner label="Loading requests…" />
         ) : !requests || requests.length === 0 ? (
@@ -253,6 +277,7 @@ export default function TimeOffRequestsPage() {
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
+
               <TableBody>
                 {requests.map((r) => (
                   <TableRow key={r.id}>
@@ -263,7 +288,7 @@ export default function TimeOffRequestsPage() {
                     <TableCell className="text-muted-foreground">
                       {r.start_date} → {r.end_date}
                     </TableCell>
-                    <TableCell>{r.duration_days}</TableCell>
+                    <TableCell>{r.requested_days}</TableCell>
                     <TableCell>
                       <StatusBadge status={r.status} />
                     </TableCell>
@@ -273,16 +298,17 @@ export default function TimeOffRequestsPage() {
                           <Button
                             size="icon-sm"
                             variant="outline"
-                            disabled={!!rowBusy}
+                            disabled={rowBusy !== null}
                             onClick={() => handleAction(r.id, "approve")}
                             title="Approve"
                           >
                             <Check />
                           </Button>
+
                           <Button
                             size="icon-sm"
                             variant="outline"
-                            disabled={!!rowBusy}
+                            disabled={rowBusy !== null}
                             onClick={() => handleAction(r.id, "reject")}
                             title="Reject"
                           >

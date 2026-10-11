@@ -41,6 +41,7 @@ function NewTypeDialog({ onCreated }: { onCreated: () => void }) {
     e.preventDefault();
     setSaving(true);
     setError(null);
+
     try {
       await timeOffApi.createType({
         code,
@@ -52,6 +53,7 @@ function NewTypeDialog({ onCreated }: { onCreated: () => void }) {
         affects_payroll: affectsPayroll,
         is_active: true,
       });
+
       setOpen(false);
       setCode("");
       setName("");
@@ -73,10 +75,12 @@ function NewTypeDialog({ onCreated }: { onCreated: () => void }) {
       <DialogTrigger render={<Button />}>
         <Plus /> New type
       </DialogTrigger>
+
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New time-off type</DialogTitle>
         </DialogHeader>
+
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -89,6 +93,7 @@ function NewTypeDialog({ onCreated }: { onCreated: () => void }) {
                 placeholder="ANNUAL"
               />
             </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="unit">Unit</Label>
               <Input
@@ -100,6 +105,7 @@ function NewTypeDialog({ onCreated }: { onCreated: () => void }) {
               />
             </div>
           </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="name">Name</Label>
             <Input
@@ -110,6 +116,7 @@ function NewTypeDialog({ onCreated }: { onCreated: () => void }) {
               placeholder="Annual Leave"
             />
           </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="description">Description</Label>
             <Textarea
@@ -118,6 +125,7 @@ function NewTypeDialog({ onCreated }: { onCreated: () => void }) {
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
+
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
               checked={affectsPayroll}
@@ -125,11 +133,13 @@ function NewTypeDialog({ onCreated }: { onCreated: () => void }) {
             />
             Paid leave
           </label>
+
           {error && (
             <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
           )}
+
           <DialogFooter>
             <DialogClose render={<Button variant="outline" type="button" />}>
               Cancel
@@ -154,6 +164,7 @@ export default function TimeOffPage() {
         description="Configure leave types; allocations and requests live in their own tabs."
         actions={<NewTypeDialog onCreated={reload} />}
       />
+
       <div className="pp-page-content flex-1 space-y-4 p-4 sm:p-6">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Card>
@@ -169,6 +180,7 @@ export default function TimeOffPage() {
               </Button>
             </CardContent>
           </Card>
+
           <Card>
             <CardContent className="flex items-center justify-between pt-1">
               <p className="text-sm font-medium">Requests</p>
@@ -216,7 +228,9 @@ export default function TimeOffPage() {
               header: "Payroll impact",
               render: (type) => (
                 <Badge variant={type.affects_payroll ? "default" : "secondary"}>
-                  {type.affects_payroll ? "Affects payroll" : "No payroll impact"}
+                  {type.affects_payroll
+                    ? "Affects payroll"
+                    : "No payroll impact"}
                 </Badge>
               ),
             },

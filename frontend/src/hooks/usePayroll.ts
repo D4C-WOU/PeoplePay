@@ -1,7 +1,10 @@
 import { apiDownload, apiRequest } from "@/lib/api";
 import { useFetch } from "@/hooks/useFetch";
 import { paginateItems } from "@/types/pagination";
-import type { PaginatedResponse, PaginationParams } from "@/types/pagination";
+import type {
+  PaginatedResponse,
+  PaginationParams,
+} from "@/types/pagination";
 import type {
   DashboardData,
   Payrun,
@@ -11,7 +14,10 @@ import type {
   SalaryStructure,
 } from "@/types/payroll";
 
-type BackendSalaryRule = Omit<SalaryRule, "id" | "salary_structure_id"> & {
+type BackendSalaryRule = Omit<
+  SalaryRule,
+  "id" | "salary_structure_id"
+> & {
   id: number;
   salary_structure: number;
   salary_structure_name?: string;
@@ -30,7 +36,18 @@ type BackendPayslipLine = {
   description?: string | null;
 };
 
-type BackendPayslip = Omit<Payslip, "id" | "payrun_id" | "employee_id" | "contract_id" | "salary_structure_id" | "lines" | "employee_number" | "employee_name" | "deductions_amount"> & {
+type BackendPayslip = Omit<
+  Payslip,
+  | "id"
+  | "payrun_id"
+  | "employee_id"
+  | "contract_id"
+  | "salary_structure_id"
+  | "lines"
+  | "employee_number"
+  | "employee_name"
+  | "deductions_amount"
+> & {
   id: number;
   payrun: number;
   employee: number;
@@ -73,7 +90,8 @@ function mapPayslipLine(line: BackendPayslipLine) {
   return {
     ...line,
     id: String(line.id),
-    salary_rule_id: line.salary_rule == null ? null : String(line.salary_rule),
+    salary_rule_id:
+      line.salary_rule == null ? null : String(line.salary_rule),
     rule_code: line.code,
     rule_name: line.rule_name,
   };
@@ -104,7 +122,8 @@ function mapPayrun(payrun: BackendPayrun): Payrun {
     total_deductions: Number(payrun.deduction_total ?? 0),
     total_net: Number(payrun.net_total ?? 0),
     payslips: (payrun.payslips ?? []).map(mapPayslip),
-    salary_structure: payrun.salary_structure == null ? null : String(payrun.salary_structure),
+    salary_structure:
+      payrun.salary_structure == null ? null : String(payrun.salary_structure),
     selected_employees: (payrun.selected_employees ?? []).map(String),
     gross_total: Number(payrun.gross_total ?? 0),
     deduction_total: Number(payrun.deduction_total ?? 0),
@@ -116,7 +135,9 @@ export function useSalaryStructures(activeOnly = false) {
   return useFetch<SalaryStructure[]>(
     () =>
       apiRequest<SalaryStructure[]>("/salary/structures", {
-        params: { is_active: activeOnly ? true : undefined },
+        params: {
+          is_active: activeOnly ? true : undefined,
+        },
       }),
     [activeOnly],
   );
@@ -126,8 +147,11 @@ export function useSalaryRules(structureId?: string) {
   return useFetch<SalaryRule[]>(
     async () => {
       const data = await apiRequest<BackendSalaryRule[]>("/salary/rules", {
-        params: { salary_structure: structureId },
+        params: {
+          salary_structure: structureId,
+        },
       });
+
       return data.map(mapSalaryRule);
     },
     [structureId],
@@ -140,19 +164,27 @@ export function usePayruns(status?: string) {
       const data = await apiRequest<BackendPayrun[]>("/payruns", {
         params: { status },
       });
+
       return data.map(mapPayrun);
     },
     [status],
   );
 }
 
-export function usePaginatedPayruns(params: { status?: string } & PaginationParams) {
+export function usePaginatedPayruns(
+  params: { status?: string } & PaginationParams,
+) {
   return useFetch<PaginatedResponse<Payrun>>(
     async () => {
       const data = await apiRequest<BackendPayrun[]>("/payruns", {
         params: { status: params.status },
       });
-      return paginateItems(data.map(mapPayrun), params.page, params.page_size);
+
+      return paginateItems(
+        data.map(mapPayrun),
+        params.page,
+        params.page_size,
+      );
     },
     [params.status, params.page, params.page_size],
   );
@@ -161,7 +193,10 @@ export function usePaginatedPayruns(params: { status?: string } & PaginationPara
 export function usePayrun(id: string | null) {
   return useFetch<Payrun | null>(
     async () => {
-      if (!id) return null;
+      if (!id) {
+        return null;
+      }
+
       const data = await apiRequest<BackendPayrun>(`/payruns/${id}`);
       return mapPayrun(data);
     },
@@ -183,6 +218,7 @@ export function usePayslips(params?: {
           status: params?.status,
         },
       });
+
       return data.map(mapPayslip);
     },
     [params?.payrun_id, params?.employee_id, params?.status],
@@ -190,7 +226,11 @@ export function usePayslips(params?: {
 }
 
 export function usePaginatedPayslips(
-  params: { payrun_id?: string; employee_id?: string; status?: string } & PaginationParams,
+  params: {
+    payrun_id?: string;
+    employee_id?: string;
+    status?: string;
+  } & PaginationParams,
 ) {
   return useFetch<PaginatedResponse<Payslip>>(
     async () => {
@@ -201,19 +241,37 @@ export function usePaginatedPayslips(
           status: params.status,
         },
       });
-      return paginateItems(data.map(mapPayslip), params.page, params.page_size);
+
+      return paginateItems(
+        data.map(mapPayslip),
+        params.page,
+        params.page_size,
+      );
     },
-    [params.payrun_id, params.employee_id, params.status, params.page, params.page_size],
+    [
+      params.payrun_id,
+      params.employee_id,
+      params.status,
+      params.page,
+      params.page_size,
+    ],
   );
 }
 
 export function useDashboard() {
-  return useFetch<DashboardData>(() => apiRequest<DashboardData>("/dashboard"), []);
+  return useFetch<DashboardData>(
+    () => apiRequest<DashboardData>("/dashboard"),
+    [],
+  );
 }
 
 export const salaryStructureApi = {
   create: (data: Partial<SalaryStructure>) =>
-    apiRequest<SalaryStructure>("/salary/structures", { method: "POST", body: data }),
+    apiRequest<SalaryStructure>("/salary/structures", {
+      method: "POST",
+      body: data,
+    }),
+
   update: (id: string, data: Partial<SalaryStructure>) =>
     apiRequest<SalaryStructure>(`/salary/structures/${id}`, {
       method: "PATCH",
@@ -233,6 +291,7 @@ export const salaryRuleApi = {
       },
     });
   },
+
   update: (id: string, data: Partial<SalaryRule>) => {
     const { salary_structure_id, ...fields } = data;
 
@@ -240,7 +299,9 @@ export const salaryRuleApi = {
       method: "PATCH",
       body: {
         ...fields,
-        ...(salary_structure_id ? { salary_structure: salary_structure_id } : {}),
+        ...(salary_structure_id
+          ? { salary_structure: salary_structure_id }
+          : {}),
       },
     });
   },
@@ -266,8 +327,12 @@ export const payrunApi = {
         selected_employees: data.employee_ids,
       },
     }),
+
   compute: (id: string) =>
-    apiRequest<Payrun>(`/payruns/${id}/compute`, { method: "POST" }),
+    apiRequest<Payrun>(`/payruns/${id}/compute`, {
+      method: "POST",
+    }),
+
   validate: (id: string) =>
     apiRequest<Payrun>(`/payruns/${id}/validation`),
 };
@@ -277,11 +342,14 @@ export const payslipApi = {
     const blob = await apiDownload(`/payslips/${id}/pdf`);
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
+
     link.href = url;
     link.download = filename;
+
     document.body.appendChild(link);
     link.click();
     link.remove();
+
     window.URL.revokeObjectURL(url);
   },
 };

@@ -49,6 +49,7 @@ function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
     e.preventDefault();
     setSaving(true);
     setError(null);
+
     try {
       await attendanceApi.create({
         employee_id: employeeId,
@@ -58,6 +59,7 @@ function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
         expected_hours: Number(expectedHours),
         status,
       });
+
       setOpen(false);
       setEmployeeId("");
       setAttendanceDate("");
@@ -80,10 +82,12 @@ function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
       <DialogTrigger render={<Button />}>
         <Plus /> New record
       </DialogTrigger>
+
       <DialogContent className="w-[calc(100%-2rem)] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>New attendance record</DialogTitle>
         </DialogHeader>
+
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Label>Employee</Label>
@@ -100,6 +104,7 @@ function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
               </SelectContent>
             </Select>
           </div>
+
           <div className="flex flex-col gap-2">
             <Label htmlFor="date">Date</Label>
             <Input
@@ -110,6 +115,7 @@ function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
               required
             />
           </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor="checkin">Check in</Label>
@@ -120,6 +126,7 @@ function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
                 onChange={(e) => setCheckIn(e.target.value)}
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="checkout">Check out</Label>
               <Input
@@ -130,6 +137,7 @@ function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
               />
             </div>
           </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor="expected">Expected hours</Label>
@@ -142,6 +150,7 @@ function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
                 onChange={(e) => setExpectedHours(e.target.value)}
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label>Status</Label>
               <Select
@@ -162,15 +171,18 @@ function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
               </Select>
             </div>
           </div>
+
           {error && (
             <p className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
               {error}
             </p>
           )}
+
           <DialogFooter>
             <DialogClose render={<Button variant="outline" type="button" />}>
               Cancel
             </DialogClose>
+
             <Button
               type="submit"
               disabled={saving || !employeeId || !attendanceDate}
@@ -198,6 +210,7 @@ export default function AttendancePage() {
   const [status, setStatus] = useState<string>("all");
   const [page, setPage] = useState(1);
   const { data: employees } = useEmployees();
+
   const {
     data: attendancePage,
     loading,
@@ -208,6 +221,7 @@ export default function AttendancePage() {
     page,
     page_size: PAGE_SIZE,
   });
+
   const records = attendancePage?.items ?? [];
 
   const employeeName = (id: string) => {
@@ -227,6 +241,7 @@ export default function AttendancePage() {
         description="Check-ins, check-outs, and worked hours across the team."
         actions={<NewAttendanceDialog onCreated={reload} />}
       />
+
       <div className="pp-page-content flex-1 space-y-4 p-4 sm:p-6">
         <div className="flex justify-center">
           <FilterBar
@@ -250,6 +265,7 @@ export default function AttendancePage() {
             </Select>
           </FilterBar>
         </div>
+
         <DataTable
           rows={records}
           rowKey={(record) => record.id}

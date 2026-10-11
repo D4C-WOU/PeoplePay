@@ -58,6 +58,7 @@ function StatCard({
         </span>
         <ArrowUpRight className="dashboard-stat-arrow" />
       </div>
+
       <div>
         <span className="dashboard-stat-label">{label}</span>
         <strong className="dashboard-stat-value">{value}</strong>
@@ -82,6 +83,7 @@ function SectionTitle({
         <span>{label}</span>
         <h2>{title}</h2>
       </div>
+
       {href && (
         <Link href={href}>
           View all <ArrowRight />
@@ -124,15 +126,21 @@ function EmployeeDashboard() {
             {attendanceLoading ? (
               <LoadingBanner label="Loading attendance..." />
             ) : recentAttendance.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">No attendance records yet.</p>
+              <p className="mt-4 text-sm text-muted-foreground">
+                No attendance records yet.
+              </p>
             ) : (
               <div className="mt-4 space-y-2">
                 {recentAttendance.map((record) => (
-                  <div key={record.id} className="flex items-center justify-between gap-3 rounded-xl border border-(--pp-border) p-3">
+                  <div
+                    key={record.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-(--pp-border) p-3"
+                  >
                     <div>
                       <p className="font-medium">{record.attendance_date}</p>
                       <p className="text-xs text-muted-foreground">
-                        {record.worked_hours} worked · {record.overtime_hours} overtime
+                        {record.worked_hours} worked · {record.overtime_hours}{" "}
+                        overtime
                       </p>
                     </div>
                     <StatusBadge status={record.status} />
@@ -154,14 +162,23 @@ function EmployeeDashboard() {
             {requestsLoading ? (
               <LoadingBanner label="Loading leave requests..." />
             ) : recentRequests.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">No leave requests yet.</p>
+              <p className="mt-4 text-sm text-muted-foreground">
+                No leave requests yet.
+              </p>
             ) : (
               <div className="mt-4 space-y-2">
                 {recentRequests.map((request) => (
-                  <div key={request.id} className="flex items-center justify-between gap-3 rounded-xl border border-(--pp-border) p-3">
+                  <div
+                    key={request.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-(--pp-border) p-3"
+                  >
                     <div>
-                      <p className="font-medium">{request.start_date} to {request.end_date}</p>
-                      <p className="text-xs text-muted-foreground">{request.requested_days} day(s)</p>
+                      <p className="font-medium">
+                        {request.start_date} to {request.end_date}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {request.requested_days} day(s)
+                      </p>
                     </div>
                     <StatusBadge status={request.status} />
                   </div>
@@ -172,7 +189,9 @@ function EmployeeDashboard() {
         </section>
 
         <div className="rounded-xl border border-dashed border-(--pp-border-strong) bg-white/70 p-4 text-sm text-muted-foreground">
-          Self-service writes are intentionally disabled here until the Django API exposes employee-scoped POST endpoints. The dashboard will not send requests to HR-only endpoints.
+          Self-service writes are intentionally disabled here until the Django
+          API exposes employee-scoped POST endpoints. The dashboard will not
+          send requests to HR-only endpoints.
         </div>
       </div>
     </div>
@@ -186,7 +205,9 @@ function DashboardContent() {
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
   const name = user?.email?.split("@")[0] ?? "there";
+
   const date = new Intl.DateTimeFormat("en-IN", {
     weekday: "long",
     month: "long",
@@ -196,6 +217,7 @@ function DashboardContent() {
   const departments = [...(data?.department_salary_costs ?? [])]
     .sort((a, b) => b.total_salary - a.total_salary)
     .slice(0, 6);
+
   const largestDepartment = departments[0]?.total_salary || 1;
 
   return (
@@ -212,6 +234,7 @@ function DashboardContent() {
               need attention today.
             </p>
           </div>
+
           <div className="dashboard-hero-actions">
             <Link
               href="/dashboard/employees/new"
@@ -219,6 +242,7 @@ function DashboardContent() {
             >
               <Plus /> Add employee
             </Link>
+
             <Link
               href="/dashboard/payroll/payruns"
               className="dashboard-secondary-action"
@@ -239,6 +263,7 @@ function DashboardContent() {
                 label="Workforce pulse"
                 title="Today in PeoplePay"
               />
+
               <div className="dashboard-stat-grid">
                 <StatCard
                   label="Total employees"
@@ -248,6 +273,7 @@ function DashboardContent() {
                   tone="teal"
                   href="/dashboard/employees"
                 />
+
                 <StatCard
                   label="On leave"
                   value={data?.employees_on_leave ?? 0}
@@ -256,6 +282,7 @@ function DashboardContent() {
                   tone="gold"
                   href="/dashboard/time-off"
                 />
+
                 <StatCard
                   label="Attendance health"
                   value={pct(data?.attendance_health ?? 0)}
@@ -264,6 +291,7 @@ function DashboardContent() {
                   tone="clay"
                   href="/dashboard/attendance"
                 />
+
                 <StatCard
                   label="Net payroll paid"
                   value={money(data?.total_net_paid ?? 0)}
@@ -283,6 +311,7 @@ function DashboardContent() {
                     title="Cost by department"
                   />
                 </div>
+
                 <div className="dashboard-departments">
                   {departments.length ? (
                     departments.map((department) => (
@@ -293,15 +322,21 @@ function DashboardContent() {
                         <span className="dashboard-department-icon">
                           <Building2 />
                         </span>
+
                         <div className="dashboard-department-body">
                           <div className="dashboard-department-meta">
                             <strong>{department.department_name}</strong>
                             <span>{money(department.total_salary)}</span>
                           </div>
+
                           <div className="dashboard-progress">
                             <span
                               style={{
-                                width: `${(department.total_salary / largestDepartment) * 100}%`,
+                                width: `${
+                                  (department.total_salary /
+                                    largestDepartment) *
+                                  100
+                                }%`,
                               }}
                             />
                           </div>
@@ -323,6 +358,7 @@ function DashboardContent() {
                   title="Review queue"
                   href="/dashboard/time-off/requests"
                 />
+
                 <div className="dashboard-review-list">
                   <Link
                     href="/dashboard/time-off/requests"
@@ -331,18 +367,22 @@ function DashboardContent() {
                     <span className="dashboard-review-icon">
                       <AlertCircle />
                     </span>
+
                     <span>
                       <strong>Time-off requests</strong>
                       <small>
                         {data?.pending_time_off_requests ?? 0} pending approval
                       </small>
                     </span>
+
                     <ArrowUpRight />
                   </Link>
+
                   <div className="dashboard-review-item">
                     <span className="dashboard-review-icon">
                       <CheckCircle2 />
                     </span>
+
                     <span>
                       <strong>Approved leave</strong>
                       <small>
@@ -351,10 +391,12 @@ function DashboardContent() {
                       </small>
                     </span>
                   </div>
+
                   <div className="dashboard-review-item">
                     <span className="dashboard-review-icon">
                       <FileText />
                     </span>
+
                     <span>
                       <strong>Recent payslips</strong>
                       <small>
@@ -368,6 +410,7 @@ function DashboardContent() {
 
             <section>
               <SectionTitle label="Shortcuts" title="Move work forward" />
+
               <div className="dashboard-shortcuts">
                 {[
                   [
@@ -396,6 +439,7 @@ function DashboardContent() {
                   ],
                 ].map(([label, detail, href, Icon]) => {
                   const ShortcutIcon = Icon as React.ElementType;
+
                   return (
                     <Link
                       href={href as string}
@@ -405,10 +449,12 @@ function DashboardContent() {
                       <span>
                         <ShortcutIcon />
                       </span>
+
                       <span>
                         <strong>{label as string}</strong>
                         <small>{detail as string}</small>
                       </span>
+
                       <ArrowRight />
                     </Link>
                   );
@@ -424,6 +470,7 @@ function DashboardContent() {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+
   return user?.role === "EMPLOYEE" ? (
     <EmployeeDashboard />
   ) : (

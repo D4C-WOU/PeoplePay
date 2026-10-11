@@ -21,12 +21,18 @@ class ApproveTimeOffAllocationView(APIView):
 
     def post(self, request, pk):
         allocation = TimeOffAllocation.objects.get(pk=pk)
+
         try:
             allocation = approve_time_off_allocation(allocation, request.user)
         except ValidationError as exc:
             return Response({"detail": str(exc)}, status=400)
 
-        return Response({"id": allocation.id, "status": allocation.status})
+        return Response(
+            {
+                "id": allocation.id,
+                "status": allocation.status,
+            }
+        )
 
 
 class RejectTimeOffAllocationView(APIView):
@@ -35,12 +41,18 @@ class RejectTimeOffAllocationView(APIView):
 
     def post(self, request, pk):
         allocation = TimeOffAllocation.objects.get(pk=pk)
+
         try:
             allocation = reject_time_off_allocation(allocation, request.user)
         except ValidationError as exc:
             return Response({"detail": str(exc)}, status=400)
 
-        return Response({"id": allocation.id, "status": allocation.status})
+        return Response(
+            {
+                "id": allocation.id,
+                "status": allocation.status,
+            }
+        )
 
 
 class CreateTimeOffAllocationView(APIView):
@@ -49,6 +61,7 @@ class CreateTimeOffAllocationView(APIView):
     def post(self, request):
         allocation_year = int(request.data.get("allocation_year"))
         allocated_days = request.data.get("allocated_days")
+
         allocation = TimeOffAllocation.objects.create(
             employee_id=request.data.get("employee"),
             time_off_type_id=request.data.get("time_off_type"),
@@ -57,7 +70,14 @@ class CreateTimeOffAllocationView(APIView):
             valid_from=request.data.get("valid_from") or f"{allocation_year}-01-01",
             valid_until=request.data.get("valid_until") or f"{allocation_year}-12-31",
         )
-        return Response({"id": allocation.id, "status": allocation.status}, status=201)
+
+        return Response(
+            {
+                "id": allocation.id,
+                "status": allocation.status,
+            },
+            status=201,
+        )
 
 
 class CreateTimeOffRequestView(APIView):
@@ -66,12 +86,15 @@ class CreateTimeOffRequestView(APIView):
     def post(self, request):
         start_date = date.fromisoformat(request.data["start_date"])
         end_date = date.fromisoformat(request.data["end_date"])
+
         if end_date < start_date:
             return Response(
-                {"detail": "End date cannot be before start date."}, status=400
+                {"detail": "End date cannot be before start date."},
+                status=400,
             )
 
         time_off_type = TimeOffType.objects.get(pk=request.data.get("time_off_type"))
+
         request_obj = TimeOffRequest.objects.create(
             employee_id=request.data.get("employee"),
             time_off_type=time_off_type,
@@ -81,6 +104,7 @@ class CreateTimeOffRequestView(APIView):
             reason=request.data.get("reason", ""),
         )
 
+        # Some leave types do not require a separate approval step.
         if not time_off_type.requires_approval:
             try:
                 approve_time_off_request(request_obj, request.user)
@@ -89,5 +113,9 @@ class CreateTimeOffRequestView(APIView):
                 return Response({"detail": str(exc)}, status=400)
 
         return Response(
-            {"id": request_obj.id, "status": request_obj.status}, status=201
+            {
+                "id": request_obj.id,
+                "status": request_obj.status,
+            },
+            status=201,
         )

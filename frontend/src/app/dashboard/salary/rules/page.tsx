@@ -60,6 +60,7 @@ function NewRuleDialog({
     e.preventDefault();
     setSaving(true);
     setError(null);
+
     try {
       await salaryRuleApi.create({
         salary_structure_id: structureId,
@@ -72,6 +73,7 @@ function NewRuleDialog({
         formula: calcType === "FORMULA" ? formula : undefined,
         sequence: Number(sequence),
       });
+
       setOpen(false);
       setCode("");
       setName("");
@@ -93,10 +95,12 @@ function NewRuleDialog({
       <DialogTrigger render={<Button disabled={!structureId} />}>
         <Plus /> New rule
       </DialogTrigger>
+
       <DialogContent className="w-[min(92vw,760px)] max-w-2xl">
         <DialogHeader>
           <DialogTitle>New salary rule</DialogTitle>
         </DialogHeader>
+
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -109,6 +113,7 @@ function NewRuleDialog({
                 placeholder="BASIC"
               />
             </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="sequence">Sequence</Label>
               <Input
@@ -121,6 +126,7 @@ function NewRuleDialog({
               />
             </div>
           </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="name">Name</Label>
             <Input
@@ -131,6 +137,7 @@ function NewRuleDialog({
               placeholder="Basic Salary"
             />
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Category</Label>
@@ -150,6 +157,7 @@ function NewRuleDialog({
                 </SelectContent>
               </Select>
             </div>
+
             <div className="space-y-1.5">
               <Label>Calculation</Label>
               <Select
@@ -184,6 +192,7 @@ function NewRuleDialog({
               />
             </div>
           )}
+
           {calcType === "PERCENTAGE" && (
             <div className="space-y-1.5">
               <Label htmlFor="percentage">Percentage (%)</Label>
@@ -198,6 +207,7 @@ function NewRuleDialog({
               />
             </div>
           )}
+
           {calcType === "FORMULA" && (
             <div className="space-y-1.5">
               <Label htmlFor="formula">Formula</Label>
@@ -220,6 +230,7 @@ function NewRuleDialog({
               {error}
             </p>
           )}
+
           <DialogFooter>
             <DialogClose render={<Button variant="outline" type="button" />}>
               Cancel
@@ -240,6 +251,7 @@ function SalaryRulesContent() {
   const [structureId, setStructureId] = useState(initialStructureId);
 
   const { data: structures } = useSalaryStructures();
+
   const {
     data: rules,
     loading,
@@ -254,6 +266,7 @@ function SalaryRulesContent() {
         description="Rules execute in sequence to compute gross, deductions, and net pay."
         actions={<NewRuleDialog structureId={structureId} onCreated={reload} />}
       />
+
       <div className="flex-1 space-y-4 p-4 sm:p-6">
         <div className="flex justify-center">
           <Select value={structureId} onValueChange={setStructureId}>

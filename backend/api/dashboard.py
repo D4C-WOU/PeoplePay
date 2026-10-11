@@ -16,15 +16,18 @@ def get_dashboard_data(
 ):
     # Apply the same filters to every module so the dashboard remains consistent.
     employees = Employee.objects.select_related("department")
+
     if department_id:
         employees = employees.filter(department_id=department_id)
+
     if employee_type:
         employees = employees.filter(employee_type=employee_type)
 
     employee_ids = employees.values_list("id", flat=True)
 
     paid_payslips = Payslip.objects.filter(
-        status=Payslip.Status.PAID, employee_id__in=employee_ids
+        status=Payslip.Status.PAID,
+        employee_id__in=employee_ids,
     )
     all_payslips = Payslip.objects.filter(employee_id__in=employee_ids)
     attendance_records = AttendanceRecord.objects.filter(employee_id__in=employee_ids)
@@ -37,6 +40,7 @@ def get_dashboard_data(
             attendance_date__gte=period_start
         )
         time_off_requests = time_off_requests.filter(end_date__gte=period_start)
+
     if period_end:
         paid_payslips = paid_payslips.filter(period_start__lte=period_end)
         all_payslips = all_payslips.filter(period_start__lte=period_end)
@@ -71,14 +75,18 @@ def get_dashboard_data(
     attendance_on_leave = attendance_records.filter(
         status=AttendanceRecord.Status.ON_LEAVE
     ).count()
+
     overtime_hours = attendance_records.aggregate(total=Sum("overtime_hours"))[
         "total"
     ] or Decimal("0.00")
+
     missing_checkouts = attendance_records.filter(
-        check_in__isnull=False, check_out__isnull=True
+        check_in__isnull=False,
+        check_out__isnull=True,
     ).count()
+
     attendance_health = (
-        ((attendance_total - attendance_absent) / attendance_total * 100)
+        (attendance_total - attendance_absent) / attendance_total * 100
         if attendance_total
         else Decimal("0.00")
     )
@@ -94,11 +102,14 @@ def get_dashboard_data(
     ).count()
 
     department_data = []
+
     for department in Department.objects.all().order_by("name"):
         department_employees = employees.filter(department=department)
+
         department_salary = paid_payslips.filter(
             employee__department=department
         ).aggregate(total=Sum("net_amount"))["total"] or Decimal("0.00")
+
         department_data.append(
             {
                 "id": department.id,
@@ -114,9 +125,13 @@ def get_dashboard_data(
     monthly_salary_data = (
         paid_payslips.annotate(month=TruncMonth("period_start"))
         .values("month")
-        .annotate(net_salary=Sum("net_amount"), payslip_count=Count("id"))
+        .annotate(
+            net_salary=Sum("net_amount"),
+            payslip_count=Count("id"),
+        )
         .order_by("month")
     )
+
     monthly_salary_trend = [
         {
             "month": item["month"].strftime("%Y-%m"),
@@ -132,17 +147,20 @@ def get_dashboard_data(
         .filter(count__gt=1)
         .count()
     )
+
     missing_bank_details = (
         employees.filter(status=Employee.Status.ACTIVE)
         .filter(bank_account_number__isnull=True)
         .count()
     )
+
+    today = date.today()
     contracts_attention = Contract.objects.filter(
         employee_id__in=employee_ids,
         status=Contract.Status.ACTIVE,
         end_date__isnull=False,
-        end_date__lte=date.today() + timedelta(days=30),
-        end_date__gte=date.today(),
+        end_date__lte=today + timedelta(days=30),
+        end_date__gte=today,
     ).count()
 
     leave_balance = TimeOffAllocation.objects.filter(

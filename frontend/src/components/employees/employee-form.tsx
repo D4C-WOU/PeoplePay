@@ -76,6 +76,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
       } else {
         await employeeApi.create(payload);
       }
+
       router.push("/dashboard/employees");
     } catch (err) {
       setError(
@@ -100,6 +101,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 required
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="hire-date">Hire date</Label>
               <Input
@@ -110,6 +112,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 required
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="first-name">First name</Label>
               <Input
@@ -119,6 +122,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 required
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="last-name">Last name</Label>
               <Input
@@ -128,6 +132,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 required
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -138,6 +143,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 required
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="phone">Phone</Label>
               <Input
@@ -146,6 +152,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 onChange={(e) => setPhone(e.target.value)}
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="job-title">Job title</Label>
               <Input
@@ -154,6 +161,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 onChange={(e) => setJobTitle(e.target.value)}
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label>Employee type</Label>
               <Select
@@ -171,6 +179,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 </SelectContent>
               </Select>
             </div>
+
             <div className="flex flex-col gap-2">
               <Label>Department</Label>
               <Select
@@ -200,6 +209,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 onChange={(e) => setBankName(e.target.value)}
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="bank-account">Account number</Label>
               <Input
@@ -208,6 +218,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 onChange={(e) => setBankAccountNumber(e.target.value)}
               />
             </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="bank-ifsc">IFSC</Label>
               <Input
@@ -241,6 +252,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
             >
               Cancel
             </Button>
+
             <Button type="submit" disabled={saving}>
               {saving ? "Saving…" : isEdit ? "Save changes" : "Create employee"}
             </Button>

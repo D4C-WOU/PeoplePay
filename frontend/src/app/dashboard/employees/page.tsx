@@ -1,11 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Plus, Users } from "lucide-react";
+import { CalendarClock, Loader2, Plus } from "lucide-react";
 
 import { Header } from "@/components/layout/header";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -13,183 +23,313 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { DataTable } from "@/components/shared/data-table";
 import { FilterBar } from "@/components/shared/filter-bar";
-import { useDepartments, usePaginatedEmployees } from "@/hooks/useEmployees";
+import { usePaginatedAttendance, attendanceApi } from "@/hooks/useAttendance";
+import { useEmployees } from "@/hooks/useEmployees";
+import { ApiError } from "@/lib/api";
+import type { AttendanceStatus } from "@/types/attendance";
 
 const PAGE_SIZE = 10;
 
-export default function EmployeesPage() {
-  const [departmentId, setDepartmentId] = useState<string>("all");
-  const [status, setStatus] = useState<string>(() =>
-    typeof window !== "undefined"
-      ? (new URLSearchParams(window.location.search).get("status") ?? "all")
-      : "all",
-  );
-  const [query, setQuery] = useState<string>(() =>
-    typeof window !== "undefined"
-      ? (new URLSearchParams(window.location.search).get("search") ?? "")
-      : "",
-  );
-  const [page, setPage] = useState(1);
+function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
+  const [open, setOpen] = useState(false);
+  const { data: employees } = useEmployees();
+  const [employeeId, setEmployeeId] = useState("");
+  const [attendanceDate, setAttendanceDate] = useState("");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [expectedHours, setExpectedHours] = useState("8");
+  const [status, setStatus] = useState<AttendanceStatus>("PRESENT");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const { data: departments } = useDepartments();
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+
+    try {
+      await attendanceApi.create({
+        employee_id: employeeId,
+        attendance_date: attendanceDate,
+        check_in: checkIn ? `${attendanceDate}T${checkIn}:00` : null,
+        check_out: checkOut ? `${attendanceDate}T${checkOut}:00` : null,
+        expected_hours: Number(expectedHours),
+        status,
+      });
+
+      setOpen(false);
+      setEmployeeId("");
+      setAttendanceDate("");
+      setCheckIn("");
+      setCheckOut("");
+      onCreated();
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not create attendance record.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button />}>
+        <Plus /> New record
+      </DialogTrigger>
+
+      <DialogContent className="w-[calc(100%-2rem)] sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>New attendance record</DialogTitle>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <Label>Employee</Label>
+            <Select value={employeeId} onValueChange={setEmployeeId}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select employee" />
+              </SelectTrigger>
+              <SelectContent>
+                {employees?.map((emp) => (
+                  <SelectItem key={emp.id} value={emp.id}>
+                    {emp.first_name} {emp.last_name} ({emp.employee_number})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="date">Date</Label>
+            <Input
+              id="date"
+              type="date"
+              value={attendanceDate}
+              onChange={(e) => setAttendanceDate(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="checkin">Check in</Label>
+              <Input
+                id="checkin"
+                type="time"
+                value={checkIn}
+                onChange={(e) => setCheckIn(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="checkout">Check out</Label>
+              <Input
+                id="checkout"
+                type="time"
+                value={checkOut}
+                onChange={(e) => setCheckOut(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="expected">Expected hours</Label>
+              <Input
+                id="expected"
+                type="number"
+                step="0.5"
+                min={0}
+                value={expectedHours}
+                onChange={(e) => setExpectedHours(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label>Status</Label>
+              <Select
+                value={status}
+                onValueChange={(v) => setStatus(v as AttendanceStatus)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="PRESENT">Present</SelectItem>
+                  <SelectItem value="ABSENT">Absent</SelectItem>
+                  <SelectItem value="HALF_DAY">Half day</SelectItem>
+                  <SelectItem value="LATE">Late</SelectItem>
+                  <SelectItem value="ON_LEAVE">On leave</SelectItem>
+                  <SelectItem value="HOLIDAY">Holiday</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {error && (
+            <p className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" type="button" />}>
+              Cancel
+            </DialogClose>
+
+            <Button
+              type="submit"
+              disabled={saving || !employeeId || !attendanceDate}
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Plus className="size-4" />
+                  Create record
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function AttendancePage() {
+  const [status, setStatus] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const { data: employees } = useEmployees();
+
   const {
-    data: employeePage,
+    data: attendancePage,
     loading,
     error,
-  } = usePaginatedEmployees({
-    department_id: departmentId === "all" ? undefined : departmentId,
+    reload,
+  } = usePaginatedAttendance({
     status: status === "all" ? undefined : status,
-    q: query.trim() || undefined,
     page,
     page_size: PAGE_SIZE,
   });
-  const employees = employeePage?.items ?? [];
 
-  const departmentName = (id?: string | null) =>
-    departments?.find((d) => d.id === id)?.name ?? "Unassigned";
+  const records = attendancePage?.items ?? [];
 
-  function updateDepartment(value: string) {
-    setDepartmentId(value);
-    setPage(1);
-  }
+  const employeeName = (id: string) => {
+    const emp = employees?.find((e) => e.id === id);
+    return emp ? `${emp.first_name} ${emp.last_name}` : id;
+  };
 
   function updateStatus(value: string) {
     setStatus(value);
     setPage(1);
   }
 
-  function updateQuery(value: string) {
-    setQuery(value);
-    setPage(1);
-  }
-
   return (
     <div className="pp-page flex flex-1 flex-col">
       <Header
-        title="Employees"
-        description="The central record for every hire — contracts, attendance and leave connect back here."
-        actions={
-          <Link
-            href="/dashboard/employees/new"
-            className={buttonVariants({
-              className: "gap-2",
-            })}
-          >
-            <Plus className="size-4" />
-            New employee
-          </Link>
-        }
+        title="Attendance"
+        description="Check-ins, check-outs, and worked hours across the team."
+        actions={<NewAttendanceDialog onCreated={reload} />}
       />
 
       <div className="pp-page-content flex-1 space-y-4 p-4 sm:p-6">
-        <FilterBar
-          search={query}
-          onSearchChange={updateQuery}
-          searchPlaceholder="Search by name, number or email"
-          hasActiveFilters={Boolean(
-            query || departmentId !== "all" || status !== "all",
-          )}
-          onClear={() => {
-            setQuery("");
-            setDepartmentId("all");
-            setStatus("all");
-            setPage(1);
-          }}
-        >
-          <Select value={departmentId} onValueChange={updateDepartment}>
-            <SelectTrigger className="w-44">
-              <SelectValue placeholder="Department" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All departments</SelectItem>
-              {departments?.map((dept) => (
-                <SelectItem key={dept.id} value={dept.id}>
-                  {dept.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={status} onValueChange={updateStatus}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="ON_LEAVE">On leave</SelectItem>
-              <SelectItem value="TERMINATED">Terminated</SelectItem>
-            </SelectContent>
-          </Select>
-        </FilterBar>
+        <div className="flex justify-center">
+          <FilterBar
+            hasActiveFilters={status !== "all"}
+            onClear={() => updateStatus("all")}
+            className="w-full max-w-2xl justify-center"
+          >
+            <Select value={status} onValueChange={updateStatus}>
+              <SelectTrigger className="w-44 bg-white">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="PRESENT">Present</SelectItem>
+                <SelectItem value="ABSENT">Absent</SelectItem>
+                <SelectItem value="HALF_DAY">Half day</SelectItem>
+                <SelectItem value="LATE">Late</SelectItem>
+                <SelectItem value="ON_LEAVE">On leave</SelectItem>
+                <SelectItem value="HOLIDAY">Holiday</SelectItem>
+              </SelectContent>
+            </Select>
+          </FilterBar>
+        </div>
 
         <DataTable
-          rows={employees}
-          rowKey={(employee) => employee.id}
+          rows={records}
+          rowKey={(record) => record.id}
           loading={loading}
           error={error}
-          emptyIcon={Users}
-          emptyTitle="No employees match these filters"
-          emptyDescription="Try clearing a filter, or add a new employee to get started."
-          page={employeePage?.page}
-          pageSize={employeePage?.page_size}
-          total={employeePage?.total}
-          pages={employeePage?.pages}
+          emptyIcon={CalendarClock}
+          emptyTitle="No attendance records"
+          emptyDescription="Add a record, or wait for employees to check in."
+          page={attendancePage?.page}
+          pageSize={attendancePage?.page_size}
+          total={attendancePage?.total}
+          pages={attendancePage?.pages}
           onPageChange={setPage}
           columns={[
             {
               key: "employee",
               header: "Employee",
-              render: (emp) => (
-                <Link
-                  href={`/dashboard/employees/${emp.id}`}
-                  className="flex items-center gap-2.5"
-                >
-                  <Avatar size="sm">
-                    <AvatarFallback>
-                      {emp.first_name[0]}
-                      {emp.last_name[0]}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-medium">
-                      {emp.first_name} {emp.last_name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{emp.email}</p>
-                  </div>
-                </Link>
+              render: (record) => (
+                <span className="font-medium">
+                  {employeeName(record.employee_id)}
+                </span>
               ),
             },
             {
-              key: "number",
-              header: "Number",
-              className: "text-muted-foreground",
-              render: (emp) => emp.employee_number,
+              key: "date",
+              header: "Date",
+              render: (record) => record.attendance_date,
             },
             {
-              key: "department",
-              header: "Department",
-              render: (emp) => departmentName(emp.department_id),
+              key: "in",
+              header: "Check in",
+              render: (record) =>
+                record.check_in
+                  ? new Date(record.check_in).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "—",
             },
             {
-              key: "job",
-              header: "Job title",
-              render: (emp) => emp.job_title ?? "—",
+              key: "out",
+              header: "Check out",
+              render: (record) =>
+                record.check_out
+                  ? new Date(record.check_out).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "—",
             },
             {
-              key: "type",
-              header: "Type",
-              className: "capitalize text-muted-foreground",
-              render: (emp) =>
-                emp.employee_type.replaceAll("_", " ").toLowerCase(),
+              key: "worked",
+              header: "Worked",
+              render: (record) => `${record.worked_hours}h`,
+            },
+            {
+              key: "overtime",
+              header: "Overtime",
+              render: (record) => `${record.overtime_hours}h`,
             },
             {
               key: "status",
               header: "Status",
-              render: (emp) => <StatusBadge status={emp.status} />,
+              render: (record) => <StatusBadge status={record.status} />,
             },
           ]}
         />

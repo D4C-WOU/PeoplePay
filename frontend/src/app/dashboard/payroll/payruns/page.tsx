@@ -67,8 +67,13 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
   function toggle(id: string) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+
       return next;
     });
   }
@@ -94,6 +99,7 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
   async function handleCreate() {
     setSaving(true);
     setError(null);
+
     try {
       await payrunApi.create({
         name: `${periodStart} to ${periodEnd} Payroll`,
@@ -103,6 +109,7 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
         salary_structure_id: structureId,
         employee_ids: Array.from(selected),
       });
+
       setOpen(false);
       reset();
       onCreated();
@@ -126,6 +133,7 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
       <DialogTrigger render={<Button />}>
         <Plus /> New pay run
       </DialogTrigger>
+
       <DialogContent className="w-[min(92vw,760px)] max-w-2xl">
         <DialogHeader>
           <DialogTitle>
@@ -152,6 +160,7 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
                 </SelectContent>
               </Select>
             </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="ps">Period start</Label>
@@ -163,6 +172,7 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
                   required
                 />
               </div>
+
               <div className="space-y-1.5">
                 <Label htmlFor="pe">Period end</Label>
                 <Input
@@ -170,10 +180,12 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
                   type="date"
                   value={periodEnd}
                   onChange={(e) => setPeriodEnd(e.target.value)}
+                  min={periodStart || undefined}
                   required
                 />
               </div>
             </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="pd">Payment date (optional)</Label>
               <Input
@@ -183,13 +195,20 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
                 onChange={(e) => setPaymentDate(e.target.value)}
               />
             </div>
+
             <DialogFooter>
               <DialogClose render={<Button variant="outline" type="button" />}>
                 Cancel
               </DialogClose>
+
               <Button
                 type="button"
-                disabled={!structureId || !periodStart || !periodEnd}
+                disabled={
+                  !structureId ||
+                  !periodStart ||
+                  !periodEnd ||
+                  periodEnd < periodStart
+                }
                 onClick={() => setStep(2)}
               >
                 Next: select employees
@@ -204,6 +223,7 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
               <p className="text-sm text-muted-foreground">
                 {selected.size} of {eligible.length} selected
               </p>
+
               <Button
                 variant="ghost"
                 size="sm"
@@ -213,6 +233,7 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
                 {selected.size === eligible.length ? "Clear all" : "Select all"}
               </Button>
             </div>
+
             <div className="max-h-72 overflow-y-auto rounded-lg border">
               {eligible.length === 0 ? (
                 <p className="p-4 text-sm text-muted-foreground">
@@ -228,9 +249,11 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
                       checked={selected.has(emp.id)}
                       onCheckedChange={() => toggle(emp.id)}
                     />
+
                     <span>
                       {emp.first_name} {emp.last_name}
                     </span>
+
                     <span className="text-xs text-muted-foreground">
                       {emp.employee_number}
                     </span>
@@ -238,11 +261,13 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
                 ))
               )}
             </div>
+
             {error && (
               <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}
               </p>
             )}
+
             <DialogFooter>
               <Button
                 variant="outline"
@@ -251,6 +276,7 @@ function NewPayrunWizard({ onCreated }: { onCreated: () => void }) {
               >
                 Back
               </Button>
+
               <Button
                 type="button"
                 disabled={saving || selected.size === 0}
@@ -270,6 +296,7 @@ export default function PayrunsPage() {
   const { user } = useAuth();
   const [status, setStatus] = useState<string>("all");
   const [page, setPage] = useState(1);
+
   const {
     data: payrunPage,
     loading,
@@ -280,6 +307,7 @@ export default function PayrunsPage() {
     page,
     page_size: PAGE_SIZE,
   });
+
   const payruns = payrunPage?.items ?? [];
 
   function updateStatus(value: string) {
@@ -303,6 +331,7 @@ export default function PayrunsPage() {
           ) : undefined
         }
       />
+
       <div className="flex-1 space-y-4 p-4 sm:p-6">
         <div className="flex justify-center">
           <FilterBar
@@ -314,6 +343,7 @@ export default function PayrunsPage() {
               <SelectTrigger className="w-44 bg-white">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
+
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
                 <SelectItem value="DRAFT">Draft</SelectItem>
@@ -325,6 +355,7 @@ export default function PayrunsPage() {
             </Select>
           </FilterBar>
         </div>
+
         <DataTable
           rows={payruns}
           rowKey={(run) => run.id}

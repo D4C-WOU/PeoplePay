@@ -357,11 +357,8 @@ export function ContractDialog({ onCreated }: { onCreated: () => void }) {
 
                 <SelectContent>
                   <SelectItem value="FULL_TIME">Full time</SelectItem>
-
                   <SelectItem value="PART_TIME">Part time</SelectItem>
-
                   <SelectItem value="CONTRACT">Contract</SelectItem>
-
                   <SelectItem value="INTERN">Intern</SelectItem>
                 </SelectContent>
               </Select>
