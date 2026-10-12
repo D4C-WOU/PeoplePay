@@ -258,9 +258,55 @@ export function usePaginatedPayslips(
   );
 }
 
+/**
+ * Fetch dashboard statistics and convert Django's grouped response
+ * into the flat fields expected by the dashboard page.
+ */
 export function useDashboard() {
   return useFetch<DashboardData>(
-    () => apiRequest<DashboardData>("/dashboard"),
+    async () => {
+      // Django returns related metrics in groups such as employees,
+      // payroll, attendance, time_off, and departments.
+      const response = await apiRequest<DashboardData>("/dashboard");
+
+      const employees = response.employees;
+      const payroll = response.payroll;
+      const attendance = response.attendance;
+      const timeOff = response.time_off;
+
+      // The backend calls the department's expenditure "salary_expenditure".
+      // The dashboard's chart uses "department_name" and "total_salary".
+      const departmentSalaryCosts = (response.departments ?? []).map(
+        (department) => ({
+          department_name: department.name,
+          total_salary: Number(department.salary_expenditure ?? 0),
+        }),
+      );
+
+      return {
+        ...response,
+
+        // Workforce summary cards.
+        total_employees: Number(employees?.total ?? 0),
+        active_employees: Number(employees?.active ?? 0),
+        employees_on_leave: Number(employees?.on_leave ?? 0),
+
+        // Leave review queue.
+        pending_time_off_requests: Number(timeOff?.pending ?? 0),
+        approved_time_off_requests: Number(timeOff?.approved ?? 0),
+
+        // Attendance summary.
+        attendance_health: Number(attendance?.health_percentage ?? 0),
+        present_attendance: Number(attendance?.present ?? 0),
+
+        // Payroll summary.
+        total_net_paid: Number(payroll?.total_net_paid ?? 0),
+        recent_payslips: Number(payroll?.payslips_generated ?? 0),
+
+        // Department expenditure chart.
+        department_salary_costs: departmentSalaryCosts,
+      };
+    },
     [],
   );
 }
@@ -334,7 +380,7 @@ export const payrunApi = {
     }),
 
   validate: (id: string) =>
-    apiRequest<Payrun>(`/payruns/${id}/validation`),
+    apiRequest<PayrunValidation>(`/payruns/${id}/validation`),
 };
 
 export const payslipApi = {
