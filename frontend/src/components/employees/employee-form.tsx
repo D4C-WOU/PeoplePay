@@ -1,264 +1,289 @@
 "use client";
-
-import { useState } from "react";
 import { useRouter } from "next/navigation";
-
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import Link from "next/link";
+import { Clock, FileText, CalendarDays, CalendarCheck } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useUsers } from "@/hooks/useUsers";
 import {
+  useEmployees,
+  useDepartments,
+  useSchedules,
+  useContracts,
+  employeeApi,
+} from "@/hooks/useEmployees";
+import { useAttendance } from "@/hooks/useAttendance";
+import { useAllocations, useTimeOffRequests } from "@/hooks/useTimeOff";
+import {
+  Field,
+  Form,
+  Page,
+  Options,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { useDepartments, employeeApi } from "@/hooks/useEmployees";
-import { ApiError } from "@/lib/api";
-import type { Employee, EmployeeType } from "@/types/employee";
+  State,
+  Status,
+  text,
+} from "@/components/workspace";
+import type { Employee, EmployeeType, EmployeeStatus } from "@/types/employee";
 
-export function EmployeeForm({ employee }: { employee?: Employee }) {
-  const router = useRouter();
-  const { data: departments } = useDepartments();
-  const isEdit = !!employee;
-
-  const [employeeNumber, setEmployeeNumber] = useState(
-    employee?.employee_number ?? "",
-  );
-  const [firstName, setFirstName] = useState(employee?.first_name ?? "");
-  const [lastName, setLastName] = useState(employee?.last_name ?? "");
-  const [email, setEmail] = useState(employee?.email ?? "");
-  const [phone, setPhone] = useState(employee?.phone ?? "");
-  const [hireDate, setHireDate] = useState(employee?.hire_date ?? "");
-  const [jobTitle, setJobTitle] = useState(employee?.job_title ?? "");
-  const [employeeType, setEmployeeType] = useState<EmployeeType>(
-    employee?.employee_type ?? "FULL_TIME",
-  );
-  const [departmentId, setDepartmentId] = useState(
-    employee?.department_id ?? "",
-  );
-  const [bankName, setBankName] = useState(employee?.bank_name ?? "");
-  const [bankAccountNumber, setBankAccountNumber] = useState(
-    employee?.bank_account_number ?? "",
-  );
-  const [bankIfsc, setBankIfsc] = useState(employee?.bank_ifsc ?? "");
-  const [address, setAddress] = useState(employee?.address ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-
-    const payload = {
-      employee_number: employeeNumber,
-      first_name: firstName,
-      last_name: lastName,
-      email,
-      phone: phone || undefined,
-      hire_date: hireDate,
-      job_title: jobTitle || undefined,
-      employee_type: employeeType,
-      department_id: departmentId || undefined,
-      bank_name: bankName || undefined,
-      bank_account_number: bankAccountNumber || undefined,
-      bank_ifsc: bankIfsc || undefined,
-      address: address || undefined,
-      status: employee?.status ?? "ACTIVE",
-    };
-
-    try {
-      if (isEdit && employee) {
-        await employeeApi.update(employee.id, payload);
-      } else {
-        await employeeApi.create(payload);
-      }
-
-      router.push("/dashboard/employees");
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Could not save employee.",
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
+function Related({ id }: { id: string }) {
+  const params = { employee_id: id };
+  const items = [
+    ["Contracts", "contracts", FileText, useContracts(params)],
+    ["Attendance", "attendance", Clock, useAttendance(params)],
+    ["Time off", "time-off/requests", CalendarDays, useTimeOffRequests(params)],
+    [
+      "Allocations",
+      "time-off/allocations",
+      CalendarCheck,
+      useAllocations(params),
+    ],
+  ] as const;
   return (
-    <Card className="rounded-2xl border border-(--pp-border) bg-(--pp-card-bg) shadow-(--pp-shadow)">
-      <CardContent className="p-5 sm:p-6">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="employee-number">Employee number</Label>
-              <Input
-                id="employee-number"
-                value={employeeNumber}
-                onChange={(e) => setEmployeeNumber(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="hire-date">Hire date</Label>
-              <Input
-                id="hire-date"
-                type="date"
-                value={hireDate}
-                onChange={(e) => setHireDate(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="first-name">First name</Label>
-              <Input
-                id="first-name"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="last-name">Last name</Label>
-              <Input
-                id="last-name"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="phone">Phone</Label>
-              <Input
-                id="phone"
-                value={phone ?? ""}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="job-title">Job title</Label>
-              <Input
-                id="job-title"
-                value={jobTitle ?? ""}
-                onChange={(e) => setJobTitle(e.target.value)}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label>Employee type</Label>
+    <div className="related">
+      {items.map(([label, url, Icon, source]) => (
+        <Link key={url} href={`/dashboard/${url}?employee=${id}`}>
+          <Icon />
+          {label}
+          <strong>{source.data?.length ?? "—"}</strong>
+        </Link>
+      ))}
+    </div>
+  );
+}
+export function EmployeeForm({ employee: r }: { employee?: Employee }) {
+  const router = useRouter(),
+    admin = useAuth().user?.role === "ADMIN";
+  const employees = useEmployees(),
+    depts = useDepartments(),
+    schedules = useSchedules(),
+    users = useUsers(admin);
+  const back = () => router.push("/dashboard/employees");
+  const pending = [employees, depts, schedules, users].find(
+    (s) => s.loading || s.error,
+  );
+  if (pending) return <State {...pending} />;
+  const available = users.data?.filter(
+    (u) =>
+      String(u.id) === r?.user_id ||
+      !employees.data?.some((e) => e.user_id === String(u.id)),
+  );
+  return (
+    <Page
+      title={r?.full_name ?? "New employee"}
+      sub={
+        r
+          ? [r.employee_number, r.job_title, r.department_name].join(" · ")
+          : "Link an existing account to an employee profile."
+      }
+      actions={r && <Status status={r.status} />}
+    >
+      {r && <Related id={r.id} />}
+      <div className="panel">
+        <Form
+          label={r ? "Save changes" : "Create employee"}
+          cancel={back}
+          save={async (d) => {
+            const get = (k: string) => text(d, k);
+            if (
+              get("termination_date") &&
+              get("termination_date") < get("hire_date")
+            )
+              throw Error("Termination must follow the hire date.");
+            const payload = {
+              employee_number: get("employee_number"),
+              first_name: get("first_name"),
+              last_name: get("last_name"),
+              hire_date: get("hire_date"),
+              termination_date: get("termination_date") || null,
+              date_of_birth: get("date_of_birth") || null,
+              department_id: get("department"),
+              work_schedule_id: get("work_schedule"),
+              manager_id: get("manager") || null,
+              job_title: get("job_title"),
+              status: get("status") as EmployeeStatus,
+              employee_type: get("employee_type") as EmployeeType,
+              user_id: get("user") || undefined,
+              phone: get("phone"),
+              address: get("address"),
+              bank_name: get("bank_name"),
+              bank_account_number: get("bank_account_number"),
+              bank_ifsc: get("bank_ifsc"),
+              emergency_contact_name: get("emergency_contact_name"),
+              emergency_contact_phone: get("emergency_contact_phone"),
+            };
+            if (r) await employeeApi.update(r.id, payload);
+            else await employeeApi.create(payload);
+            back();
+          }}
+        >
+          <h2>Work information</h2>
+          <div className="fields">
+            <Field
+              name="employee_number"
+              label="Employee number"
+              defaultValue={r?.employee_number}
+              required
+            />
+            {admin ? (
               <Select
-                value={employeeType}
-                onValueChange={(v) => setEmployeeType(v as EmployeeType)}
+                name="user"
+                label="Linked account"
+                defaultValue={r?.user_id ?? ""}
+                required
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="FULL_TIME">Full time</SelectItem>
-                  <SelectItem value="PART_TIME">Part time</SelectItem>
-                  <SelectItem value="CONTRACT">Contract</SelectItem>
-                  <SelectItem value="INTERN">Intern</SelectItem>
-                </SelectContent>
+                <option value="">Select an account</option>
+                {available?.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.username} · {u.email}
+                  </option>
+                ))}
               </Select>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label>Department</Label>
-              <Select
-                value={departmentId ?? ""}
-                onValueChange={setDepartmentId}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select department" />
-                </SelectTrigger>
-                <SelectContent>
-                  {departments?.map((dept) => (
-                    <SelectItem key={dept.id} value={dept.id}>
-                      {dept.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="bank-name">Bank name</Label>
-              <Input
-                id="bank-name"
-                value={bankName ?? ""}
-                onChange={(e) => setBankName(e.target.value)}
+            ) : (
+              <Field
+                type="number"
+                min="1"
+                name="user"
+                label="Account ID from administrator"
+                defaultValue={r?.user_id ?? ""}
+                readOnly={!!r}
+                required
               />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="bank-account">Account number</Label>
-              <Input
-                id="bank-account"
-                value={bankAccountNumber ?? ""}
-                onChange={(e) => setBankAccountNumber(e.target.value)}
+            )}
+            <Field
+              name="first_name"
+              label="First name"
+              defaultValue={r?.first_name}
+              required
+            />
+            <Field
+              name="last_name"
+              label="Last name"
+              defaultValue={r?.last_name}
+              required
+            />
+            <Field
+              name="job_title"
+              label="Job title"
+              defaultValue={r?.job_title ?? ""}
+              required
+            />
+            <Select
+              name="department"
+              label="Department"
+              defaultValue={r?.department_id ?? ""}
+              required
+            >
+              <option value="">Select department</option>
+              {depts.data?.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              name="manager"
+              label="Manager"
+              defaultValue={r?.manager_id ?? ""}
+            >
+              <option value="">No manager</option>
+              {employees.data
+                ?.filter((e) => e.id !== r?.id)
+                .map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.full_name}
+                  </option>
+                ))}
+            </Select>
+            <Select
+              name="work_schedule"
+              label="Work schedule"
+              defaultValue={r?.work_schedule_id ?? ""}
+              required
+            >
+              <option value="">Select schedule</option>
+              {schedules.data
+                ?.filter(
+                  (s) =>
+                    s.id === r?.work_schedule_id ||
+                    (s.is_active && s.days.length),
+                )
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} · {s.total_weekly_hours} h
+                  </option>
+                ))}
+            </Select>
+            <Select
+              name="employee_type"
+              label="Employee type"
+              defaultValue={r?.employee_type}
+            >
+              <Options
+                items={["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"]}
               />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="bank-ifsc">IFSC</Label>
-              <Input
-                id="bank-ifsc"
-                value={bankIfsc ?? ""}
-                onChange={(e) => setBankIfsc(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="address">Address</Label>
-            <Textarea
-              id="address"
-              value={address ?? ""}
-              onChange={(e) => setAddress(e.target.value)}
+            </Select>
+            <Select name="status" label="Status" defaultValue={r?.status}>
+              <Options items={["ACTIVE", "ON_LEAVE", "TERMINATED"]} />
+            </Select>
+            <Field
+              type="date"
+              name="hire_date"
+              label="Hire date"
+              defaultValue={r?.hire_date}
+              required
+            />
+            <Field
+              type="date"
+              name="termination_date"
+              label="Termination date"
+              defaultValue={r?.termination_date ?? ""}
             />
           </div>
-
-          {error && (
-            <p className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-
-          <div className="-mx-5 -mb-5 mt-1 flex flex-col-reverse gap-2 rounded-b-2xl border-t border-(--pp-border) bg-(--pp-page-bg) p-4 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push("/dashboard/employees")}
-            >
-              Cancel
-            </Button>
-
-            <Button type="submit" disabled={saving}>
-              {saving ? "Saving…" : isEdit ? "Save changes" : "Create employee"}
-            </Button>
+          <h2>Private information</h2>
+          <div className="fields">
+            <Field name="phone" label="Phone" defaultValue={r?.phone ?? ""} />
+            <Field
+              type="date"
+              name="date_of_birth"
+              label="Date of birth"
+              defaultValue={r?.date_of_birth ?? ""}
+            />
+            <Field
+              name="address"
+              label="Address"
+              defaultValue={r?.address ?? ""}
+            />
+            <Field
+              name="emergency_contact_name"
+              label="Emergency contact"
+              defaultValue={r?.emergency_contact_name ?? ""}
+            />
+            <Field
+              name="emergency_contact_phone"
+              label="Emergency phone"
+              defaultValue={r?.emergency_contact_phone ?? ""}
+            />
           </div>
-        </form>
-      </CardContent>
-    </Card>
+          <h2>Bank details</h2>
+          <div className="fields">
+            <Field
+              name="bank_name"
+              label="Bank"
+              defaultValue={r?.bank_name ?? ""}
+            />
+            <Field
+              name="bank_account_number"
+              label="Account number"
+              defaultValue={r?.bank_account_number ?? ""}
+            />
+            <Field
+              name="bank_ifsc"
+              label="IFSC"
+              defaultValue={r?.bank_ifsc ?? ""}
+            />
+          </div>
+        </Form>
+      </div>
+    </Page>
   );
 }

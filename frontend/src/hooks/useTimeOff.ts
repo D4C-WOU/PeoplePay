@@ -57,12 +57,8 @@ function mapAllocation(item: BackendAllocation): TimeOffAllocation {
     time_off_type_id: String(item.time_off_type),
     allocated_days: allocatedDays,
     used_days: usedDays,
-    remaining_days: Number(
-      item.remaining_days ?? allocatedDays - usedDays,
-    ),
-    year: item.valid_from
-      ? Number(item.valid_from.slice(0, 4))
-      : item.year,
+    remaining_days: Number(item.remaining_days ?? allocatedDays - usedDays),
+    year: item.valid_from ? Number(item.valid_from.slice(0, 4)) : item.year,
   };
 }
 
@@ -72,29 +68,21 @@ function mapRequest(item: BackendRequest): TimeOffRequest {
     id: String(item.id),
     employee_id: item.employee == null ? "" : String(item.employee),
     time_off_type_id: String(item.time_off_type),
-    requested_days: Number(
-      item.duration_days ?? item.requested_days ?? 0,
-    ),
+    requested_days: Number(item.duration_days ?? item.requested_days ?? 0),
   };
 }
 
 /** Fetch configured leave types. Pass true to return active types only. */
 export function useTimeOffTypes(activeOnly = false) {
-  return useFetch<TimeOffType[]>(
-    async () => {
-      const data = await apiRequest<BackendTimeOffType[]>(
-        "/time-off/types",
-        {
-          params: {
-            is_active: activeOnly ? true : undefined,
-          },
-        },
-      );
+  return useFetch<TimeOffType[]>(async () => {
+    const data = await apiRequest<BackendTimeOffType[]>("/time-off/types", {
+      params: {
+        is_active: activeOnly ? true : undefined,
+      },
+    });
 
-      return data.map(mapTimeOffType);
-    },
-    [activeOnly],
-  );
+    return data.map(mapTimeOffType);
+  }, [activeOnly]);
 }
 
 /** Fetch allocations, optionally filtered by employee and year. */
@@ -102,22 +90,19 @@ export function useAllocations(params?: {
   employee_id?: string;
   year?: number;
 }) {
-  return useFetch<TimeOffAllocation[]>(
-    async () => {
-      const data = await apiRequest<BackendAllocation[]>(
-        "/time-off/allocations",
-        {
-          params: {
-            employee: params?.employee_id,
-            year: params?.year,
-          },
+  return useFetch<TimeOffAllocation[]>(async () => {
+    const data = await apiRequest<BackendAllocation[]>(
+      "/time-off/allocations",
+      {
+        params: {
+          employee: params?.employee_id,
+          year: params?.year,
         },
-      );
+      },
+    );
 
-      return data.map(mapAllocation);
-    },
-    [params?.employee_id, params?.year],
-  );
+    return data.map(mapAllocation);
+  }, [params?.employee_id, params?.year]);
 }
 
 /** Fetch requests, optionally filtered by employee and status. */
@@ -125,22 +110,16 @@ export function useTimeOffRequests(params?: {
   employee_id?: string;
   status?: string;
 }) {
-  return useFetch<TimeOffRequest[]>(
-    async () => {
-      const data = await apiRequest<BackendRequest[]>(
-        "/time-off/requests",
-        {
-          params: {
-            employee: params?.employee_id,
-            status: params?.status,
-          },
-        },
-      );
+  return useFetch<TimeOffRequest[]>(async () => {
+    const data = await apiRequest<BackendRequest[]>("/time-off/requests", {
+      params: {
+        employee: params?.employee_id,
+        status: params?.status,
+      },
+    });
 
-      return data.map(mapRequest);
-    },
-    [params?.employee_id, params?.status],
-  );
+    return data.map(mapRequest);
+  }, [params?.employee_id, params?.status]);
 }
 
 /**
@@ -148,42 +127,39 @@ export function useTimeOffRequests(params?: {
  * This uses the employee-scoped endpoint rather than the HR-wide request list.
  */
 export function useMyTimeOff() {
-  return useFetch<TimeOffRequest[]>(
-    async () => {
-      const data = await apiRequest<
-        Array<{
-          id: number | string;
-          time_off_type: number | string;
-          time_off_type_name?: string;
-          start_date: string;
-          end_date: string;
-          requested_days?: number | string;
-          duration_days?: number | string;
-          reason?: string | null;
-          status: TimeOffRequest["status"];
-          reviewed_at?: string | null;
-          created_at?: string;
-        }>
-      >("/me/time-off");
+  return useFetch<TimeOffRequest[]>(async () => {
+    const data = await apiRequest<
+      Array<{
+        id: number | string;
+        time_off_type: number | string;
+        time_off_type_name?: string;
+        start_date: string;
+        end_date: string;
+        requested_days?: number | string;
+        duration_days?: number | string;
+        reason?: string | null;
+        status: TimeOffRequest["status"];
+        reviewed_at?: string | null;
+        created_at?: string;
+      }>
+    >("/me/time-off");
 
-      return data.map((request): TimeOffRequest => ({
-        id: String(request.id),
-        employee_id: "",
-        time_off_type_id: String(request.time_off_type),
-        time_off_type_name: request.time_off_type_name,
-        start_date: request.start_date,
-        end_date: request.end_date,
-        requested_days: Number(
-          request.requested_days ?? request.duration_days ?? 0,
-        ),
-        reason: request.reason,
-        status: request.status,
-        reviewed_at: request.reviewed_at,
-        created_at: request.created_at,
-      }));
-    },
-    [],
-  );
+    return data.map((request): TimeOffRequest => ({
+      id: String(request.id),
+      employee_id: "",
+      time_off_type_id: String(request.time_off_type),
+      time_off_type_name: request.time_off_type_name,
+      start_date: request.start_date,
+      end_date: request.end_date,
+      requested_days: Number(
+        request.requested_days ?? request.duration_days ?? 0,
+      ),
+      reason: request.reason,
+      status: request.status,
+      reviewed_at: request.reviewed_at,
+      created_at: request.created_at,
+    }));
+  }, []);
 }
 
 /** API operations used by the time-off management screens. */
@@ -195,24 +171,20 @@ export const timeOffApi = {
     }),
 
   createAllocation: (data: Partial<TimeOffAllocation>) =>
-    apiRequest<TimeOffAllocation>("/time-off/allocations", {
+    apiRequest<TimeOffAllocation>("/time-off/allocations/create", {
       method: "POST",
       body: {
         employee: data.employee_id,
         time_off_type: data.time_off_type_id,
         allocated_days: data.allocated_days,
-        valid_from: data.year
-          ? `${data.year}-01-01`
-          : data.valid_from,
-        valid_to: data.year
-          ? `${data.year}-12-31`
-          : data.valid_to,
-        status: data.status,
+        valid_from: data.year ? `${data.year}-01-01` : data.valid_from,
+        allocation_year: data.year,
+        valid_until: data.year ? `${data.year}-12-31` : data.valid_to,
       },
     }),
 
   createRequest: (data: Partial<TimeOffRequest>) =>
-    apiRequest<TimeOffRequest>("/time-off/requests", {
+    apiRequest<TimeOffRequest>("/time-off/requests/create", {
       method: "POST",
       body: {
         employee: data.employee_id,

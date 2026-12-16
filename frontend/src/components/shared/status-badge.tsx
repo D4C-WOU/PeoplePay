@@ -42,6 +42,16 @@ const STATUS_STYLES: Record<string, { label: string; fg: string; bg: string }> =
       bg: "var(--pp-info-bg)",
     },
     DRAFT: { label: "Draft", fg: "var(--text-2)", bg: "#f1f2f3" },
+    COMPUTED: {
+      label: "Computed",
+      fg: "var(--pp-info)",
+      bg: "var(--pp-info-bg)",
+    },
+    VALIDATED: {
+      label: "Validated",
+      fg: "var(--pp-success)",
+      bg: "var(--pp-success-bg)",
+    },
     PROCESSING: {
       label: "Processing",
       fg: "var(--pp-info)",

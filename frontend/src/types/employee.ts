@@ -47,8 +47,9 @@ export interface Employee {
 
 export type EmployeeFormValues = Omit<Employee, "id">;
 
-export type ContractType = "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERN";
-export type ContractStatus = "DRAFT" | "ACTIVE" | "EXPIRED" | "TERMINATED" | "CANCELLED";
+export type ContractType =
+  "PERMANENT" | "FIXED_TERM" | "PART_TIME" | "CONTRACT";
+export type ContractStatus = "DRAFT" | "ACTIVE" | "EXPIRED" | "TERMINATED";
 
 export interface Contract {
   id: string;

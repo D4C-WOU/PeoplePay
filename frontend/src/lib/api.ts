@@ -1,10 +1,4 @@
-import {
-  clearToken,
-  getRefreshToken,
-  getToken,
-  setToken,
-} from "@/lib/auth";
-
+import { clearToken, getRefreshToken, getToken, setToken } from "@/lib/auth";
 
 /**
  * Base URL for the Django REST API.
@@ -19,7 +13,6 @@ export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
 ).replace(/\/+$/, "");
 
-
 export class ApiError extends Error {
   status: number;
 
@@ -30,18 +23,13 @@ export class ApiError extends Error {
   }
 }
 
-
 type RequestOptions = {
   method?: "GET" | "POST" | "PATCH" | "DELETE" | "PUT";
 
   body?: unknown;
 
-  params?: Record<
-    string,
-    string | number | boolean | undefined | null
-  >;
+  params?: Record<string, string | number | boolean | undefined | null>;
 };
-
 
 /**
  * Django's DefaultRouter and API paths use trailing slashes.
@@ -57,7 +45,6 @@ function normalizePath(path: string): string {
   return `${path}/`;
 }
 
-
 /**
  * Convert an object into a URL query string.
  */
@@ -69,11 +56,7 @@ function buildQuery(params?: RequestOptions["params"]): string {
   const search = new URLSearchParams();
 
   Object.entries(params).forEach(([key, value]) => {
-    if (
-      value !== undefined &&
-      value !== null &&
-      value !== ""
-    ) {
+    if (value !== undefined && value !== null && value !== "") {
       search.append(key, String(value));
     }
   });
@@ -82,7 +65,6 @@ function buildQuery(params?: RequestOptions["params"]): string {
 
   return queryString ? `?${queryString}` : "";
 }
-
 
 /**
  * Convert Django REST Framework error responses into a readable message.
@@ -101,7 +83,10 @@ async function parseErrorResponse(
     const data = await response.json();
 
     if (typeof data?.detail === "string") {
-      return data.detail;
+      return [
+        data.detail,
+        ...(Array.isArray(data.warnings) ? data.warnings : []),
+      ].join(" ");
     }
 
     if (typeof data?.message === "string") {
@@ -116,9 +101,7 @@ async function parseErrorResponse(
       const messages = Object.entries(data)
         .flatMap(([field, value]) => {
           if (Array.isArray(value)) {
-            return value.map(
-              (message) => `${field}: ${message}`,
-            );
+            return value.map((message) => `${field}: ${message}`);
           }
 
           return [`${field}: ${String(value)}`];
@@ -136,7 +119,6 @@ async function parseErrorResponse(
   return fallbackMessage;
 }
 
-
 /**
  * Ask Django for a new access token using the stored refresh token.
  */
@@ -148,18 +130,15 @@ async function refreshAccessToken(): Promise<string | null> {
   }
 
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/auth/refresh/`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          refresh: refreshToken,
-        }),
+    const response = await fetch(`${API_BASE_URL}/auth/refresh/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
       },
-    );
+      body: JSON.stringify({
+        refresh: refreshToken,
+      }),
+    });
 
     if (!response.ok) {
       clearToken();
@@ -179,7 +158,6 @@ async function refreshAccessToken(): Promise<string | null> {
   }
 }
 
-
 /**
  * Main API request helper used throughout the frontend.
  *
@@ -195,7 +173,7 @@ export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const token = getToken();
+  const token = path.startsWith("/auth/login") ? null : getToken();
 
   const headers: Record<string, string> = {};
 
@@ -219,9 +197,7 @@ export async function apiRequest<T>(
       method: options.method ?? "GET",
       headers,
       body:
-        options.body !== undefined
-          ? JSON.stringify(options.body)
-          : undefined,
+        options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
     throw new ApiError(
@@ -259,15 +235,10 @@ export async function apiRequest<T>(
       clearToken();
 
       if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new Event("peoplepay:session-expired"),
-        );
+        window.dispatchEvent(new Event("peoplepay:session-expired"));
       }
 
-      throw new ApiError(
-        "Session expired. Please sign in again.",
-        401,
-      );
+      throw new ApiError("Session expired. Please sign in again.", 401);
     }
   }
 
@@ -287,8 +258,7 @@ export async function apiRequest<T>(
     return undefined as T;
   }
 
-  const contentType =
-    response.headers.get("content-type") ?? "";
+  const contentType = response.headers.get("content-type") ?? "";
 
   /*
    * File endpoints return blobs instead of JSON.
@@ -298,64 +268,4 @@ export async function apiRequest<T>(
   }
 
   return (await response.json()) as T;
-}
-
-
-/**
- * Download a file from an authenticated Django endpoint.
- */
-export async function apiDownload(
-  path: string,
-): Promise<Blob> {
-  const token = getToken();
-
-  const url =
-    `${API_BASE_URL}${normalizePath(path)}`;
-
-  let response = await fetch(url, {
-    headers: token
-      ? {
-          Authorization: `Bearer ${token}`,
-        }
-      : {},
-  });
-
-  /*
-   * Try the refresh token once when the access token expired.
-   */
-  if (response.status === 401 && token) {
-    const newAccessToken = await refreshAccessToken();
-
-    if (!newAccessToken) {
-      clearToken();
-
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new Event("peoplepay:session-expired"),
-        );
-      }
-
-      throw new ApiError(
-        "Session expired. Please sign in again.",
-        401,
-      );
-    }
-
-    response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${newAccessToken}`,
-      },
-    });
-  }
-
-  if (!response.ok) {
-    const detail = await parseErrorResponse(
-      response,
-      "Could not download the requested file.",
-    );
-
-    throw new ApiError(detail, response.status);
-  }
-
-  return response.blob();
 }

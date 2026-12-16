@@ -1,339 +1,256 @@
 "use client";
-
 import { useState } from "react";
-import { CalendarClock, Loader2, Plus } from "lucide-react";
-
-import { Header } from "@/components/layout/header";
-import { Button } from "@/components/ui/button";
+import { useSchedules } from "@/hooks/useEmployees";
+import { useAttendance, attendanceApi } from "@/hooks/useAttendance";
+import { useEmployeeFilter } from "@/components/employees/filter";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
+  Page,
+  Add,
+  Table,
+  Options,
+  Status,
+  Form,
+  Field,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { DataTable } from "@/components/shared/data-table";
-import { FilterBar } from "@/components/shared/filter-bar";
-import { usePaginatedAttendance, attendanceApi } from "@/hooks/useAttendance";
-import { useEmployees } from "@/hooks/useEmployees";
-import { ApiError } from "@/lib/api";
-import type { AttendanceStatus } from "@/types/attendance";
+  Modal,
+  text,
+  date,
+  Info,
+  State,
+} from "@/components/workspace";
+import { duration, time, today, weekdays } from "@/lib/hours";
+import type { AttendanceRecord, AttendanceStatus } from "@/types/attendance";
+import type { Employee } from "@/types/employee";
 
-const PAGE_SIZE = 10;
-
-function NewAttendanceDialog({ onCreated }: { onCreated: () => void }) {
-  const [open, setOpen] = useState(false);
-  const { data: employees } = useEmployees();
-  const [employeeId, setEmployeeId] = useState("");
-  const [attendanceDate, setAttendanceDate] = useState("");
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [expectedHours, setExpectedHours] = useState("8");
-  const [status, setStatus] = useState<AttendanceStatus>("PRESENT");
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-
-    try {
-      await attendanceApi.create({
-        employee_id: employeeId,
-        attendance_date: attendanceDate,
-        check_in: checkIn ? `${attendanceDate}T${checkIn}:00` : null,
-        check_out: checkOut ? `${attendanceDate}T${checkOut}:00` : null,
-        expected_hours: Number(expectedHours),
-        status,
-      });
-
-      setOpen(false);
-      setEmployeeId("");
-      setAttendanceDate("");
-      setCheckIn("");
-      setCheckOut("");
-      onCreated();
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not create attendance record.",
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
-        <Plus /> New record
-      </DialogTrigger>
-
-      <DialogContent className="w-[calc(100%-2rem)] sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>New attendance record</DialogTitle>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <Label>Employee</Label>
-            <Select value={employeeId} onValueChange={setEmployeeId}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select employee" />
-              </SelectTrigger>
-              <SelectContent>
-                {employees?.map((emp) => (
-                  <SelectItem key={emp.id} value={emp.id}>
-                    {emp.first_name} {emp.last_name} ({emp.employee_number})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="date">Date</Label>
-            <Input
-              id="date"
-              type="date"
-              value={attendanceDate}
-              onChange={(e) => setAttendanceDate(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="checkin">Check in</Label>
-              <Input
-                id="checkin"
-                type="time"
-                value={checkIn}
-                onChange={(e) => setCheckIn(e.target.value)}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="checkout">Check out</Label>
-              <Input
-                id="checkout"
-                type="time"
-                value={checkOut}
-                onChange={(e) => setCheckOut(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="expected">Expected hours</Label>
-              <Input
-                id="expected"
-                type="number"
-                step="0.5"
-                min={0}
-                value={expectedHours}
-                onChange={(e) => setExpectedHours(e.target.value)}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label>Status</Label>
-              <Select
-                value={status}
-                onValueChange={(v) => setStatus(v as AttendanceStatus)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="PRESENT">Present</SelectItem>
-                  <SelectItem value="ABSENT">Absent</SelectItem>
-                  <SelectItem value="HALF_DAY">Half day</SelectItem>
-                  <SelectItem value="LATE">Late</SelectItem>
-                  <SelectItem value="ON_LEAVE">On leave</SelectItem>
-                  <SelectItem value="HOLIDAY">Holiday</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {error && (
-            <p className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" />}>
-              Cancel
-            </DialogClose>
-
-            <Button
-              type="submit"
-              disabled={saving || !employeeId || !attendanceDate}
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Plus className="size-4" />
-                  Create record
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+const statuses = [
+  "PRESENT",
+  "ABSENT",
+  "LATE",
+  "HALF_DAY",
+  "ON_LEAVE",
+  "HOLIDAY",
+];
+function Entry({
+  r,
+  people,
+  id,
+  done,
+  close,
+}: {
+  r: AttendanceRecord | null;
+  people: Employee[];
+  id: string;
+  done: () => void;
+  close: () => void;
+}) {
+  const schedules = useSchedules();
+  const [employee, choose] = useState(r?.employee_id || id);
+  const [day, setDay] = useState(r?.attendance_date || today());
+  const [schedule, set] = useState(
+    r?.work_schedule_id ||
+      people.find((e) => e.id === id)?.work_schedule_id ||
+      "",
   );
-}
-
-export default function AttendancePage() {
-  const [status, setStatus] = useState<string>("all");
-  const [page, setPage] = useState(1);
-  const { data: employees } = useEmployees();
-
-  const {
-    data: attendancePage,
-    loading,
-    error,
-    reload,
-  } = usePaginatedAttendance({
-    status: status === "all" ? undefined : status,
-    page,
-    page_size: PAGE_SIZE,
-  });
-
-  const records = attendancePage?.items ?? [];
-
-  const employeeName = (id: string) => {
-    const emp = employees?.find((e) => e.id === id);
-    return emp ? `${emp.first_name} ${emp.last_name}` : id;
-  };
-
-  function updateStatus(value: string) {
-    setStatus(value);
-    setPage(1);
-  }
-
+  const [start, checkIn] = useState(time(r?.check_in)),
+    [end, checkOut] = useState(time(r?.check_out));
+  const pattern = schedules.data
+    ?.find((s) => s.id === schedule)
+    ?.days.find(
+      (d) =>
+        d.day_of_week === weekdays[(new Date(day + "T12:00").getDay() + 6) % 7],
+    );
+  const expected = pattern
+    ? duration(pattern.start_time!, pattern.end_time!, pattern.break_minutes)
+    : 0;
+  const worked =
+    start && end
+      ? Math.max(0, duration(start, end, pattern?.break_minutes ?? 0))
+      : 0;
+  const overtime = Math.max(0, Number((worked - expected).toFixed(2)));
+  if (schedules.error || schedules.loading) return <State {...schedules} />;
   return (
-    <div className="pp-page flex flex-1 flex-col">
-      <Header
-        title="Attendance"
-        description="Check-ins, check-outs, and worked hours across the team."
-        actions={<NewAttendanceDialog onCreated={reload} />}
-      />
-
-      <div className="pp-page-content flex-1 space-y-4 p-4 sm:p-6">
-        <div className="flex justify-center">
-          <FilterBar
-            hasActiveFilters={status !== "all"}
-            onClear={() => updateStatus("all")}
-            className="w-full max-w-2xl justify-center"
-          >
-            <Select value={status} onValueChange={updateStatus}>
-              <SelectTrigger className="w-44 bg-white">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="PRESENT">Present</SelectItem>
-                <SelectItem value="ABSENT">Absent</SelectItem>
-                <SelectItem value="HALF_DAY">Half day</SelectItem>
-                <SelectItem value="LATE">Late</SelectItem>
-                <SelectItem value="ON_LEAVE">On leave</SelectItem>
-                <SelectItem value="HOLIDAY">Holiday</SelectItem>
-              </SelectContent>
-            </Select>
-          </FilterBar>
-        </div>
-
-        <DataTable
-          rows={records}
-          rowKey={(record) => record.id}
-          loading={loading}
-          error={error}
-          emptyIcon={CalendarClock}
-          emptyTitle="No attendance records"
-          emptyDescription="Add a record, or wait for employees to check in."
-          page={attendancePage?.page}
-          pageSize={attendancePage?.page_size}
-          total={attendancePage?.total}
-          pages={attendancePage?.pages}
-          onPageChange={setPage}
-          columns={[
-            {
-              key: "employee",
-              header: "Employee",
-              render: (record) => (
-                <span className="font-medium">
-                  {employeeName(record.employee_id)}
-                </span>
-              ),
-            },
-            {
-              key: "date",
-              header: "Date",
-              render: (record) => record.attendance_date,
-            },
-            {
-              key: "in",
-              header: "Check in",
-              render: (record) =>
-                record.check_in
-                  ? new Date(record.check_in).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })
-                  : "—",
-            },
-            {
-              key: "out",
-              header: "Check out",
-              render: (record) =>
-                record.check_out
-                  ? new Date(record.check_out).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })
-                  : "—",
-            },
-            {
-              key: "worked",
-              header: "Worked",
-              render: (record) => `${record.worked_hours}h`,
-            },
-            {
-              key: "overtime",
-              header: "Overtime",
-              render: (record) => `${record.overtime_hours}h`,
-            },
-            {
-              key: "status",
-              header: "Status",
-              render: (record) => <StatusBadge status={record.status} />,
-            },
-          ]}
+    <Form
+      label={r ? "Save correction" : "Record attendance"}
+      cancel={close}
+      save={async (d) => {
+        const stamp = (s: string) => (s ? day + "T" + s + ":00+05:30" : null);
+        if (end && (!start || end <= start))
+          throw Error("Check-out must follow check-in on the same day.");
+        if (r && (!start || !end))
+          throw Error("Corrections require both check-in and check-out.");
+        if (
+          ["PRESENT", "LATE", "HALF_DAY"].includes(text(d, "status")) &&
+          !start
+        )
+          throw Error("Add a check-in for this attendance status.");
+        if (expected < 0)
+          throw Error("Correct the schedule hours before saving.");
+        const payload = {
+          employee_id: employee,
+          work_schedule_id: schedule,
+          attendance_date: day,
+          check_in: stamp(start),
+          check_out: stamp(end),
+          expected_hours: expected,
+          worked_hours: worked,
+          overtime_hours: overtime,
+          status: text(d, "status") as AttendanceStatus,
+          notes: text(d, "notes"),
+        };
+        if (r) await attendanceApi.update(r.id, payload);
+        else await attendanceApi.create(payload);
+        done();
+      }}
+    >
+      <div className="fields">
+        <Select
+          label="Employee"
+          required
+          value={employee}
+          disabled={!!r}
+          onChange={(e) => {
+            choose(e.target.value);
+            set(
+              people.find((p) => p.id === e.target.value)?.work_schedule_id ??
+                "",
+            );
+          }}
+        >
+          <option value="">Choose employee</option>
+          {people.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.full_name}
+            </option>
+          ))}
+        </Select>
+        <Field
+          type="date"
+          label="Date"
+          required
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+        />
+        <Select
+          label="Work schedule"
+          required
+          value={schedule}
+          onChange={(e) => set(e.target.value)}
+        >
+          <option value="">Choose schedule</option>
+          {schedules.data?.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </Select>
+        <Select label="Status" name="status" defaultValue={r?.status}>
+          <Options items={statuses} />
+        </Select>
+        <Field
+          label="Check-in (IST)"
+          type="time"
+          value={start}
+          onChange={(e) => checkIn(e.target.value)}
+        />
+        <Field
+          label="Check-out (IST)"
+          type="time"
+          value={end}
+          onChange={(e) => checkOut(e.target.value)}
         />
       </div>
-    </div>
+      <Info
+        values={{
+          "Expected hours": expected,
+          "Worked hours": worked,
+          Overtime: overtime,
+        }}
+      />
+      <label>
+        Notes
+        <textarea name="notes" defaultValue={r?.notes ?? ""} />
+      </label>
+      {r?.corrected_at && (
+        <small>
+          Corrected by {r.corrected_by_name} on {date(r.corrected_at)}
+        </small>
+      )}
+    </Form>
+  );
+}
+export default function Attendance() {
+  const { selector, id, employees } = useEmployeeFilter();
+  const [status, set] = useState(""),
+    [day, filter] = useState(""),
+    [row, edit] = useState<AttendanceRecord | null>();
+  const source = useAttendance({ employee_id: id, status });
+  const close = () => edit(undefined);
+  return (
+    <Page
+      title="Attendance"
+      sub="Review daily hours and correct missed punches. All times are in IST."
+      actions={<Add onClick={() => edit(null)}>New entry</Add>}
+    >
+      <div className="filters">
+        {selector}
+        <input
+          type="date"
+          aria-label="Attendance date"
+          value={day}
+          onChange={(e) => filter(e.target.value)}
+        />
+        <button onClick={() => filter(day ? "" : today())}>
+          {day ? "All dates" : "Today"}
+        </button>
+        <select
+          aria-label="Status"
+          value={status}
+          onChange={(e) => set(e.target.value)}
+        >
+          <option value="">All statuses</option>
+          <Options items={statuses} />
+        </select>
+      </div>
+      <Table
+        key={id + day + status}
+        source={source}
+        open={edit}
+        rows={(source.data ?? []).filter(
+          (r) => !day || r.attendance_date === day,
+        )}
+        cols={{
+          Employee: (r) => r.employee_name,
+          Date: (r) => date(r.attendance_date),
+          "Check-in": (r) => time(r.check_in) || "—",
+          "Check-out": (r) =>
+            time(r.check_out) || (r.check_in ? "Missing" : "—"),
+          "Worked hours": (r) => r.worked_hours,
+          Overtime: (r) => r.overtime_hours,
+          Status: (r) => <Status status={r.status} />,
+          "Corrected by": (r) => r.corrected_by_name || "—",
+        }}
+      />
+      {row !== undefined && (
+        <Modal
+          title={row ? "Attendance correction" : "New attendance"}
+          close={close}
+        >
+          {employees.data ? (
+            <Entry
+              r={row}
+              people={employees.data}
+              id={id}
+              close={close}
+              done={() => {
+                close();
+                source.reload();
+              }}
+            />
+          ) : (
+            <State {...employees} />
+          )}
+        </Modal>
+      )}
+    </Page>
   );
 }

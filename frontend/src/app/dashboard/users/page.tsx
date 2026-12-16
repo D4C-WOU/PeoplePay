@@ -1,41 +1,99 @@
-import { ShieldAlert } from "lucide-react";
+"use client";
+import { useState } from "react";
+import { useUsers, userApi } from "@/hooks/useUsers";
+import { useAuth } from "@/hooks/useAuth";
+import { ROLE_LABELS, type UserRole } from "@/lib/auth";
+import type { User } from "@/types/auth";
+import {
+  Page,
+  Table,
+  Active,
+  Filters,
+  Person,
+  Form,
+  Field,
+  Select,
+  Modal,
+  matches,
+  text,
+} from "@/components/workspace";
 
-import { Header } from "@/components/layout/header";
-
-export default function UsersPage() {
+export default function Users() {
+  const users = useUsers(),
+    { user } = useAuth();
+  const [q, search] = useState(""),
+    [role, filter] = useState(""),
+    [row, edit] = useState<User>();
+  const roles = Object.entries(ROLE_LABELS).map(([v, label]) => (
+    <option key={v} value={v}>
+      {label}
+    </option>
+  ));
+  const rows = (users.data ?? []).filter(
+    (r) =>
+      (!role || r.role === role) &&
+      matches(q, r.first_name, r.last_name, r.username, r.email),
+  );
   return (
-    <div className="pp-page flex flex-1 flex-col">
-      <Header
-        title="User access"
-        description="Review the current availability of workspace user administration."
+    <Page
+      title="User access"
+      sub="Manage roles and sign-in access for existing accounts."
+    >
+      <Filters query={q} set={search}>
+        <select
+          aria-label="Filter role"
+          value={role}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All roles</option>
+          {roles}
+        </select>
+      </Filters>
+      <Table
+        rows={rows}
+        source={users}
+        open={edit}
+        cols={{
+          Account: (r) => (
+            <Person
+              name={[r.first_name, r.last_name].join(" ").trim() || r.username}
+              detail={r.username}
+            />
+          ),
+          Email: (r) => r.email,
+          Role: (r) => ROLE_LABELS[r.role],
+          Status: (r) => <Active value={!!r.is_active} />,
+        }}
       />
-
-      <div className="pp-page-content flex-1 p-4 sm:p-6">
-        <section className="app-surface mx-auto flex max-w-3xl items-start gap-4 p-5 sm:p-7">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-            <ShieldAlert className="size-5" />
-          </span>
-
-          <div>
-            <h2 className="text-base font-semibold text-[var(--text)]">
-              User management API not available
-            </h2>
-
-            <p className="mt-2 text-sm leading-6 text-[var(--text-2)]">
-              The connected Django API currently exposes role-check endpoints,
-              but it does not register a user-list or user-update endpoint. This
-              screen stays read-only rather than showing fabricated users or
-              sending requests that cannot succeed.
-            </p>
-
-            <p className="mt-3 text-sm leading-6 text-[var(--text-2)]">
-              User administration can be enabled here once the backend provides
-              authenticated user listing and update endpoints. No backend
-              changes have been made as part of this frontend pass.
-            </p>
-          </div>
-        </section>
-      </div>
-    </div>
+      {row && (
+        <Modal title={row.username} close={() => edit(undefined)}>
+          {row.id === user?.id ? (
+            <p>You cannot change your own access.</p>
+          ) : (
+            <Form
+              label="Save access"
+              save={async (d) => {
+                await userApi.update(String(row.id), {
+                  role: text(d, "role") as UserRole,
+                  is_active: d.has("active"),
+                });
+                edit(undefined);
+                users.reload();
+              }}
+            >
+              <Select label="Role" name="role" defaultValue={row.role}>
+                {roles}
+              </Select>
+              <Field
+                type="checkbox"
+                label="Active account"
+                name="active"
+                defaultChecked={row.is_active}
+              />
+            </Form>
+          )}
+        </Modal>
+      )}
+    </Page>
   );
 }

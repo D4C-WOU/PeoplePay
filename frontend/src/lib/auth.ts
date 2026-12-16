@@ -11,7 +11,7 @@ export type UserRole =
   | "HR_PAYROLL_USER"
   | "EMPLOYEE";
 
-// Keep the labels in one place so the sidebar and other UI components
+// Keep the labels in one place so navigation and other UI components
 // do not need to know the internal role codes used by Django.
 export const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: "Administrator",
@@ -73,36 +73,10 @@ export function canAccessPayroll(role?: UserRole): boolean {
   );
 }
 
-export function canAccessHR(role?: UserRole): boolean {
-  return role === "ADMIN" || role === "HR_MANAGER";
+export function canAccessHR(role?: UserRole) {
+  return canAccessPayroll(role) || role === "HR_MANAGER";
 }
 
-export function canWritePayroll(role?: UserRole): boolean {
-  return (
-    role === "ADMIN" ||
-    role === "HR_PAYROLL_MANAGER" ||
-    role === "HR_PAYROLL_USER"
-  );
-}
-
-export function canAccessSalary(role?: UserRole): boolean {
-  return (
-    role === "ADMIN" ||
-    role === "HR_PAYROLL_MANAGER" ||
-    role === "HR_PAYROLL_USER"
-  );
-}
-
-export function canAccessTimeAttendance(role?: UserRole): boolean {
-  return (
-    role === "ADMIN" ||
-    role === "HR_MANAGER" ||
-    role === "HR_PAYROLL_MANAGER" ||
-    role === "HR_PAYROLL_USER" ||
-    role === "EMPLOYEE"
-  );
-}
-
-export function isSelfServiceOnly(role?: UserRole): boolean {
-  return role === "EMPLOYEE";
+export function canWritePayroll(role?: UserRole) {
+  return role === "ADMIN" || role === "HR_PAYROLL_MANAGER";
 }

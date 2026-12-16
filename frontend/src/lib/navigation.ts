@@ -1,45 +1,40 @@
-import {
-  BarChart3,
-  Building2,
-  CalendarClock,
-  CalendarDays,
-  Clock4,
-  FileSignature,
-  LayoutGrid,
-  Settings,
-  ShieldCheck,
-  Users2,
-  Wallet,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { canAccessHR, canAccessPayroll, type UserRole } from "./auth";
 
-type NavigationChild = { label: string; href: string };
+export function accessible(path: string, role: UserRole) {
+  const area = path.split("/")[2];
+  if (!area || area === "settings") return true;
+  if (area === "users") return role === "ADMIN";
+  if (["payroll", "salary"].includes(area)) return canAccessPayroll(role);
+  return canAccessHR(role);
+}
 
-export type NavigationItem = {
-  group: string;
-  label: string;
-  href: string;
-  icon: LucideIcon;
-  exact?: boolean;
-  children?: readonly NavigationChild[];
-};
-
-export const NAV_ITEMS: readonly NavigationItem[] = [
-  { group: "Analytics", label: "Dashboard", href: "/dashboard", icon: LayoutGrid, exact: true },
-
-  { group: "People", label: "Employees", href: "/dashboard/employees", icon: Users2 },
-  { group: "People", label: "Attendance", href: "/dashboard/attendance", icon: Clock4 },
-  { group: "People", label: "Time Off", href: "/dashboard/time-off", icon: CalendarDays },
-
-  { group: "Payroll", label: "Pay Runs", href: "/dashboard/payroll/payruns", icon: Wallet },
-  { group: "Payroll", label: "Payslips", href: "/dashboard/payroll/payslips", icon: Wallet },
-
-  { group: "Configuration", label: "Contracts", href: "/dashboard/contracts", icon: FileSignature },
-  { group: "Configuration", label: "Schedules", href: "/dashboard/work-schedules", icon: CalendarClock },
-  { group: "Configuration", label: "Salary Structures", href: "/dashboard/salary/structures", icon: BarChart3 },
-  { group: "Configuration", label: "Salary Rules", href: "/dashboard/salary/rules", icon: BarChart3 },
-
-  { group: "Settings", label: "Organization", href: "/dashboard/departments", icon: Building2 },
-  { group: "Settings", label: "Users & Roles", href: "/dashboard/users", icon: ShieldCheck },
-  { group: "Settings", label: "Settings", href: "/dashboard/settings", icon: Settings },
+export const modules = [
+  {
+    name: "Employees",
+    links: [
+      ["Employee directory", "employees"],
+      ["Departments", "departments"],
+      ["Work schedules", "work-schedules"],
+    ],
+  },
+  { name: "Contracts", links: [["Contracts", "contracts"]] },
+  { name: "Attendance", links: [["Attendance", "attendance"]] },
+  {
+    name: "Time off",
+    links: [
+      ["Requests", "time-off/requests"],
+      ["Allocations", "time-off/allocations"],
+      ["Time off types", "time-off"],
+    ],
+  },
+  {
+    name: "Payroll",
+    links: [
+      ["Pay runs", "payroll/payruns"],
+      ["Payslips", "payroll/payslips"],
+      ["Salary structures", "salary/structures"],
+      ["Salary rules", "salary/rules"],
+    ],
+  },
+  { name: "User access", links: [["User access", "users"]] },
 ];

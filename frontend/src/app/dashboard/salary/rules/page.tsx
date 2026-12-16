@@ -1,374 +1,242 @@
 "use client";
-
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ListOrdered, Plus } from "lucide-react";
-
-import { Header } from "@/components/layout/header";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { LoadingBanner } from "@/components/shared/state-banner";
-import { EmptyState } from "@/components/shared/empty-state";
-import { DataTable } from "@/components/shared/data-table";
-import {
-  useSalaryRules,
   useSalaryStructures,
+  useSalaryRules,
   salaryRuleApi,
 } from "@/hooks/usePayroll";
-import { ApiError } from "@/lib/api";
-import type { CalculationType, SalaryRuleCategory } from "@/types/payroll";
-
-function NewRuleDialog({
-  structureId,
-  onCreated,
-}: {
-  structureId: string;
-  onCreated: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState<SalaryRuleCategory>("BASIC");
-  const [calcType, setCalcType] = useState<CalculationType>("FIXED");
-  const [amount, setAmount] = useState("");
-  const [percentage, setPercentage] = useState("");
-  const [formula, setFormula] = useState("");
-  const [sequence, setSequence] = useState("10");
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-
-    try {
-      await salaryRuleApi.create({
-        salary_structure_id: structureId,
-        code,
-        name,
-        category,
-        calculation_type: calcType,
-        amount: calcType === "FIXED" ? Number(amount) : undefined,
-        percentage: calcType === "PERCENTAGE" ? Number(percentage) : undefined,
-        formula: calcType === "FORMULA" ? formula : undefined,
-        sequence: Number(sequence),
-      });
-
-      setOpen(false);
-      setCode("");
-      setName("");
-      setAmount("");
-      setPercentage("");
-      setFormula("");
-      onCreated();
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Could not create rule.",
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button disabled={!structureId} />}>
-        <Plus /> New rule
-      </DialogTrigger>
-
-      <DialogContent className="w-[min(92vw,760px)] max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>New salary rule</DialogTitle>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="code">Code</Label>
-              <Input
-                id="code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                required
-                placeholder="BASIC"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="sequence">Sequence</Label>
-              <Input
-                id="sequence"
-                type="number"
-                min={1}
-                value={sequence}
-                onChange={(e) => setSequence(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="name">Name</Label>
-            <Input
-              id="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              placeholder="Basic Salary"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Category</Label>
-              <Select
-                value={category}
-                onValueChange={(v) => setCategory(v as SalaryRuleCategory)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="BASIC">Basic</SelectItem>
-                  <SelectItem value="ALLOWANCE">Allowance</SelectItem>
-                  <SelectItem value="GROSS">Gross</SelectItem>
-                  <SelectItem value="DEDUCTION">Deduction</SelectItem>
-                  <SelectItem value="NET">Net</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Calculation</Label>
-              <Select
-                value={calcType}
-                onValueChange={(v) => setCalcType(v as CalculationType)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="FIXED">Fixed amount</SelectItem>
-                  <SelectItem value="PERCENTAGE">
-                    Percentage of gross
-                  </SelectItem>
-                  <SelectItem value="FORMULA">Formula</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {calcType === "FIXED" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="amount">Amount</Label>
-              <Input
-                id="amount"
-                type="number"
-                step="0.01"
-                min={0}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-              />
-            </div>
-          )}
-
-          {calcType === "PERCENTAGE" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="percentage">Percentage (%)</Label>
-              <Input
-                id="percentage"
-                type="number"
-                step="0.01"
-                min={0}
-                value={percentage}
-                onChange={(e) => setPercentage(e.target.value)}
-                required
-              />
-            </div>
-          )}
-
-          {calcType === "FORMULA" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="formula">Formula</Label>
-              <Textarea
-                id="formula"
-                value={formula}
-                onChange={(e) => setFormula(e.target.value)}
-                placeholder="gross * 0.12"
-                required
-              />
-              <p className="text-xs text-muted-foreground">
-                Available variables: base_salary, gross, total_earnings,
-                total_deductions, total_tax, worked_days, overtime_hours
-              </p>
-            </div>
-          )}
-
-          {error && (
-            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" />}>
-              Cancel
-            </DialogClose>
-            <Button type="submit" disabled={saving}>
-              {saving ? "Saving…" : "Create"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
+import { useAuth } from "@/hooks/useAuth";
+import { canWritePayroll } from "@/lib/auth";
+import type {
+  SalaryRule,
+  SalaryRuleCategory,
+  CalculationType,
+} from "@/types/payroll";
+import {
+  Page,
+  Add,
+  Table,
+  Options,
+  Filters,
+  Form,
+  Field,
+  Modal,
+  matches,
+  text,
+  human,
+  Select,
+  Info,
+} from "@/components/workspace";
+function value(r: SalaryRule) {
+  if (r.calculation_type === "PERCENTAGE") return r.percentage + "%";
+  if (r.calculation_type === "FIXED") return r.amount;
+  return r.formula;
 }
-
-function SalaryRulesContent() {
-  const searchParams = useSearchParams();
-  const initialStructureId = searchParams.get("structure_id") ?? "";
-  const [structureId, setStructureId] = useState(initialStructureId);
-
-  const { data: structures } = useSalaryStructures();
-
-  const {
-    data: rules,
-    loading,
-    error,
-    reload,
-  } = useSalaryRules(structureId || undefined);
-
+export default function Rules() {
+  const params = useSearchParams(),
+    write = canWritePayroll(useAuth().user?.role);
+  const [id, choose] = useState(params.get("structure") ?? ""),
+    [q, search] = useState(""),
+    [row, edit] = useState<SalaryRule | null>(),
+    [method, set] = useState("FIXED");
+  const source = useSalaryRules(id),
+    structures = useSalaryStructures();
+  const close = () => edit(undefined);
+  const opts = structures.data?.map((s) => (
+    <option key={s.id} value={s.id}>
+      {s.name}
+    </option>
+  ));
   return (
-    <div className="flex flex-1 flex-col">
-      <Header
-        title="Salary Rules"
-        description="Rules execute in sequence to compute gross, deductions, and net pay."
-        actions={<NewRuleDialog structureId={structureId} onCreated={reload} />}
-      />
-
-      <div className="flex-1 space-y-4 p-4 sm:p-6">
-        <div className="flex justify-center">
-          <Select value={structureId} onValueChange={setStructureId}>
-            <SelectTrigger className="w-full max-w-2xl">
-              <SelectValue placeholder="Select a salary structure" />
-            </SelectTrigger>
-            <SelectContent>
-              {structures?.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {!structureId ? (
-          <EmptyState
-            icon={ListOrdered}
-            title="Select a salary structure"
-            description="Choose a structure above to view or add its salary rules."
-          />
-        ) : (
-          <DataTable
-            rows={(rules ?? []).slice().sort((a, b) => a.sequence - b.sequence)}
-            rowKey={(rule) => rule.id}
-            loading={loading}
-            error={error}
-            emptyIcon={ListOrdered}
-            emptyTitle="No salary rules yet"
-            emptyDescription="Add rules — this structure will not compute payslips without them."
-            columns={[
-              {
-                key: "sequence",
-                header: "Seq",
-                render: (rule) => rule.sequence,
-              },
-              {
-                key: "code",
-                header: "Code",
-                className: "font-mono text-xs",
-                render: (rule) => rule.code,
-              },
-              {
-                key: "name",
-                header: "Name",
-                render: (rule) => (
-                  <span className="font-medium">{rule.name}</span>
-                ),
-              },
-              {
-                key: "category",
-                header: "Category",
-                className: "capitalize text-muted-foreground",
-                render: (rule) =>
-                  rule.category.replaceAll("_", " ").toLowerCase(),
-              },
-              {
-                key: "calculation",
-                header: "Calculation",
-                className: "capitalize text-muted-foreground",
-                render: (rule) => rule.calculation_type.toLowerCase(),
-              },
-              {
-                key: "value",
-                header: "Value",
-                render: (rule) =>
-                  rule.calculation_type === "FIXED" ? (
-                    rule.amount
-                  ) : rule.calculation_type === "PERCENTAGE" ? (
-                    `${rule.percentage}%`
-                  ) : (
-                    <code className="text-xs">{rule.formula}</code>
-                  ),
-              },
-              {
-                key: "status",
-                header: "Status",
-                render: (rule) => (
-                  <Badge variant={rule.is_active ? "default" : "secondary"}>
-                    {rule.is_active ? "Active" : "Inactive"}
-                  </Badge>
-                ),
-              },
-            ]}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-export default function SalaryRulesPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="p-4 sm:p-6">
-          <LoadingBanner label="Loading salary rules…" />
-        </div>
+    <Page
+      title="Salary rules"
+      sub="Rules run in sequence. Formulas can reference BASIC and earlier rule codes."
+      actions={
+        write && (
+          <Add
+            onClick={() => {
+              edit(null);
+              set("FIXED");
+            }}
+          >
+            New rule
+          </Add>
+        )
       }
     >
-      <SalaryRulesContent />
-    </Suspense>
+      <Filters query={q} set={search}>
+        <select
+          aria-label="Filter structure"
+          value={id}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">All structures</option>
+          {opts}
+        </select>
+      </Filters>
+      <Table
+        source={source}
+        rows={(source.data ?? [])
+          .filter((r) => matches(q, r.name, r.code, r.category))
+          .sort((a, b) => a.sequence - b.sequence)}
+        open={(r) => {
+          edit(r);
+          set(r.calculation_type);
+        }}
+        cols={{
+          Rule: (r) => r.name,
+          Code: (r) => r.code,
+          Structure: (r) => r.salary_structure_name,
+          Sequence: (r) => r.sequence,
+          Category: (r) => human(r.category),
+          Method: (r) => human(r.calculation_type),
+          Value: value,
+        }}
+      />
+      {row !== undefined && (
+        <Modal title={row?.name ?? "New salary rule"} close={close}>
+          {write ? (
+            <Form
+              cancel={close}
+              save={async (d) => {
+                const formula = text(d, "formula");
+                if (
+                  method === "FORMULA" &&
+                  !/^[A-Za-z0-9._ +*()/\-]+$/.test(formula)
+                )
+                  throw Error(
+                    "Enter a formula with rule codes, numbers and arithmetic operators.",
+                  );
+                const payload = {
+                  salary_structure_id: text(d, "structure"),
+                  name: text(d, "name"),
+                  code: text(d, "code"),
+                  category: text(d, "category") as SalaryRuleCategory,
+                  sequence: Number(text(d, "sequence")),
+                  calculation_type: method as CalculationType,
+                  amount: method === "FIXED" ? Number(text(d, "amount")) : null,
+                  percentage:
+                    method === "PERCENTAGE"
+                      ? Number(text(d, "percentage"))
+                      : null,
+                  formula,
+                };
+                if (row) await salaryRuleApi.update(row.id, payload);
+                else await salaryRuleApi.create(payload);
+                close();
+                source.reload();
+              }}
+            >
+              <div className="fields">
+                <Select
+                  name="structure"
+                  label="Salary structure"
+                  required
+                  defaultValue={row?.salary_structure_id || id}
+                >
+                  <option value="">Choose structure</option>
+                  {opts}
+                </Select>
+                <Field
+                  label="Sequence"
+                  type="number"
+                  min="0"
+                  name="sequence"
+                  required
+                  defaultValue={row?.sequence ?? 10}
+                />
+                <Field
+                  label="Name"
+                  name="name"
+                  required
+                  defaultValue={row?.name}
+                />
+                <Field
+                  label="Code"
+                  name="code"
+                  required
+                  defaultValue={row?.code}
+                />
+                <Select
+                  label="Category"
+                  name="category"
+                  defaultValue={row?.category}
+                >
+                  <Options
+                    items={["BASIC", "ALLOWANCE", "GROSS", "DEDUCTION", "NET"]}
+                  />
+                </Select>
+                <Select
+                  label="Method"
+                  value={method}
+                  onChange={(e) => set(e.target.value)}
+                >
+                  <Options
+                    items={[
+                      "FIXED",
+                      "FORMULA",
+                      ...(row?.calculation_type === "PERCENTAGE"
+                        ? ["PERCENTAGE"]
+                        : []),
+                    ]}
+                  />
+                </Select>
+              </div>
+              {method === "FIXED" ? (
+                <Field
+                  label="Fixed amount"
+                  name="amount"
+                  type="number"
+                  min="0"
+                  step=".01"
+                  required
+                  defaultValue={row?.amount ?? ""}
+                />
+              ) : method === "FORMULA" ? (
+                <Field
+                  label="Formula"
+                  name="formula"
+                  placeholder="BASIC * 0.20"
+                  required
+                  defaultValue={row?.formula ?? ""}
+                />
+              ) : (
+                <Field
+                  label="Percentage of existing base rule"
+                  name="percentage"
+                  required
+                  type="number"
+                  min="0"
+                  max="100"
+                  step=".01"
+                  defaultValue={row?.percentage ?? ""}
+                />
+              )}
+              {!row && (
+                <p>
+                  For a percentage, use a formula such as BASIC * 0.20. New
+                  percentage rules require a base that can only be assigned in
+                  Django admin.
+                </p>
+              )}
+            </Form>
+          ) : (
+            row && (
+              <Info
+                values={{
+                  Structure: row.salary_structure_name,
+                  Code: row.code,
+                  Sequence: row.sequence,
+                  Category: human(row.category),
+                  Method: human(row.calculation_type),
+                  Value: value(row),
+                }}
+              />
+            )
+          )}
+        </Modal>
+      )}
+    </Page>
   );
 }

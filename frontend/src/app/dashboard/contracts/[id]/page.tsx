@@ -1,27 +1,21 @@
 "use client";
-
-import { useParams } from "next/navigation";
-
-import { Header } from "@/components/layout/header";
-import { EmployeeForm } from "@/components/employees/employee-form";
-import { useEmployee } from "@/hooks/useEmployees";
-import { LoadingBanner, ErrorBanner } from "@/components/shared/state-banner";
-
-export default function EditEmployeePage() {
-  const params = useParams<{ id: string }>();
-  const { data: employee, loading, error } = useEmployee(params.id);
-
+import { useParams, useRouter } from "next/navigation";
+import { ContractForm } from "@/components/contracts/contract-dialog";
+import { useContracts } from "@/hooks/useEmployees";
+import { Page, State, Empty } from "@/components/workspace";
+export default function Contract() {
+  const { id } = useParams<{ id: string }>(),
+    router = useRouter(),
+    contracts = useContracts();
+  const row = contracts.data?.find((r) => r.id === id);
+  const back = () => router.push("/dashboard/contracts");
+  if (contracts.loading || contracts.error) return <State {...contracts} />;
+  if (!row) return <Empty>Contract not found</Empty>;
   return (
-    <div className="pp-page flex flex-1 flex-col">
-      <Header title="Edit employee" description={employee?.employee_number} />
-
-      <div className="pp-page-content flex-1 p-4 sm:p-6">
-        <div className="mx-auto max-w-2xl">
-          {loading && <LoadingBanner />}
-          {error && <ErrorBanner message={error} />}
-          {employee && <EmployeeForm employee={employee} />}
-        </div>
+    <Page title={row.contract_number} sub={row.employee_name}>
+      <div className="panel">
+        <ContractForm row={row} done={back} cancel={back} />
       </div>
-    </div>
+    </Page>
   );
 }

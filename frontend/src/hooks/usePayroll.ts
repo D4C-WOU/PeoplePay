@@ -1,10 +1,7 @@
-import { apiDownload, apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/api";
 import { useFetch } from "@/hooks/useFetch";
 import { paginateItems } from "@/types/pagination";
-import type {
-  PaginatedResponse,
-  PaginationParams,
-} from "@/types/pagination";
+import type { PaginatedResponse, PaginationParams } from "@/types/pagination";
 import type {
   DashboardData,
   Payrun,
@@ -14,10 +11,7 @@ import type {
   SalaryStructure,
 } from "@/types/payroll";
 
-type BackendSalaryRule = Omit<
-  SalaryRule,
-  "id" | "salary_structure_id"
-> & {
+type BackendSalaryRule = Omit<SalaryRule, "id" | "salary_structure_id"> & {
   id: number;
   salary_structure: number;
   salary_structure_name?: string;
@@ -36,7 +30,7 @@ type BackendPayslipLine = {
   description?: string | null;
 };
 
-type BackendPayslip = Omit<
+export type BackendPayslip = Omit<
   Payslip,
   | "id"
   | "payrun_id"
@@ -82,7 +76,6 @@ function mapSalaryRule(rule: BackendSalaryRule): SalaryRule {
     ...rule,
     id: String(rule.id),
     salary_structure_id: String(rule.salary_structure),
-    is_active: true,
   };
 }
 
@@ -90,14 +83,13 @@ function mapPayslipLine(line: BackendPayslipLine) {
   return {
     ...line,
     id: String(line.id),
-    salary_rule_id:
-      line.salary_rule == null ? null : String(line.salary_rule),
+    salary_rule_id: line.salary_rule == null ? null : String(line.salary_rule),
     rule_code: line.code,
     rule_name: line.rule_name,
   };
 }
 
-function mapPayslip(slip: BackendPayslip): Payslip {
+export function mapPayslip(slip: BackendPayslip): Payslip {
   return {
     ...slip,
     id: String(slip.id),
@@ -131,77 +123,59 @@ function mapPayrun(payrun: BackendPayrun): Payrun {
   };
 }
 
-export function useSalaryStructures(activeOnly = false) {
-  return useFetch<SalaryStructure[]>(
-    () =>
-      apiRequest<SalaryStructure[]>("/salary/structures", {
-        params: {
-          is_active: activeOnly ? true : undefined,
-        },
-      }),
-    [activeOnly],
-  );
+export function useSalaryStructures(activeOnly = false, enabled = true) {
+  return useFetch<SalaryStructure[]>(async () => {
+    if (!enabled) return [];
+    const rows = await apiRequest<SalaryStructure[]>("/salary-structures");
+    return rows
+      .filter((row) => !activeOnly || row.is_active)
+      .map((row) => ({ ...row, id: String(row.id) }));
+  }, [activeOnly, enabled]);
 }
 
 export function useSalaryRules(structureId?: string) {
-  return useFetch<SalaryRule[]>(
-    async () => {
-      const data = await apiRequest<BackendSalaryRule[]>("/salary/rules", {
-        params: {
-          salary_structure: structureId,
-        },
-      });
+  return useFetch<SalaryRule[]>(async () => {
+    const data = await apiRequest<BackendSalaryRule[]>("/salary-rules", {
+      params: {
+        salary_structure: structureId,
+      },
+    });
 
-      return data.map(mapSalaryRule);
-    },
-    [structureId],
-  );
+    return data.map(mapSalaryRule);
+  }, [structureId]);
 }
 
 export function usePayruns(status?: string) {
-  return useFetch<Payrun[]>(
-    async () => {
-      const data = await apiRequest<BackendPayrun[]>("/payruns", {
-        params: { status },
-      });
+  return useFetch<Payrun[]>(async () => {
+    const data = await apiRequest<BackendPayrun[]>("/payruns", {
+      params: { status },
+    });
 
-      return data.map(mapPayrun);
-    },
-    [status],
-  );
+    return data.map(mapPayrun);
+  }, [status]);
 }
 
 export function usePaginatedPayruns(
   params: { status?: string } & PaginationParams,
 ) {
-  return useFetch<PaginatedResponse<Payrun>>(
-    async () => {
-      const data = await apiRequest<BackendPayrun[]>("/payruns", {
-        params: { status: params.status },
-      });
+  return useFetch<PaginatedResponse<Payrun>>(async () => {
+    const data = await apiRequest<BackendPayrun[]>("/payruns", {
+      params: { status: params.status },
+    });
 
-      return paginateItems(
-        data.map(mapPayrun),
-        params.page,
-        params.page_size,
-      );
-    },
-    [params.status, params.page, params.page_size],
-  );
+    return paginateItems(data.map(mapPayrun), params.page, params.page_size);
+  }, [params.status, params.page, params.page_size]);
 }
 
 export function usePayrun(id: string | null) {
-  return useFetch<Payrun | null>(
-    async () => {
-      if (!id) {
-        return null;
-      }
+  return useFetch<Payrun | null>(async () => {
+    if (!id) {
+      return null;
+    }
 
-      const data = await apiRequest<BackendPayrun>(`/payruns/${id}`);
-      return mapPayrun(data);
-    },
-    [id],
-  );
+    const data = await apiRequest<BackendPayrun>(`/payruns/${id}`);
+    return mapPayrun(data);
+  }, [id]);
 }
 
 export function usePayslips(params?: {
@@ -209,20 +183,17 @@ export function usePayslips(params?: {
   employee_id?: string;
   status?: string;
 }) {
-  return useFetch<Payslip[]>(
-    async () => {
-      const data = await apiRequest<BackendPayslip[]>("/payslips", {
-        params: {
-          payrun: params?.payrun_id,
-          employee: params?.employee_id,
-          status: params?.status,
-        },
-      });
+  return useFetch<Payslip[]>(async () => {
+    const data = await apiRequest<BackendPayslip[]>("/payslips", {
+      params: {
+        payrun: params?.payrun_id,
+        employee: params?.employee_id,
+        status: params?.status,
+      },
+    });
 
-      return data.map(mapPayslip);
-    },
-    [params?.payrun_id, params?.employee_id, params?.status],
-  );
+    return data.map(mapPayslip);
+  }, [params?.payrun_id, params?.employee_id, params?.status]);
 }
 
 export function usePaginatedPayslips(
@@ -232,94 +203,84 @@ export function usePaginatedPayslips(
     status?: string;
   } & PaginationParams,
 ) {
-  return useFetch<PaginatedResponse<Payslip>>(
-    async () => {
-      const data = await apiRequest<BackendPayslip[]>("/payslips", {
-        params: {
-          payrun: params.payrun_id,
-          employee: params.employee_id,
-          status: params.status,
-        },
-      });
+  return useFetch<PaginatedResponse<Payslip>>(async () => {
+    const data = await apiRequest<BackendPayslip[]>("/payslips", {
+      params: {
+        payrun: params.payrun_id,
+        employee: params.employee_id,
+        status: params.status,
+      },
+    });
 
-      return paginateItems(
-        data.map(mapPayslip),
-        params.page,
-        params.page_size,
-      );
-    },
-    [
-      params.payrun_id,
-      params.employee_id,
-      params.status,
-      params.page,
-      params.page_size,
-    ],
-  );
+    return paginateItems(data.map(mapPayslip), params.page, params.page_size);
+  }, [
+    params.payrun_id,
+    params.employee_id,
+    params.status,
+    params.page,
+    params.page_size,
+  ]);
 }
 
 /**
  * Fetch dashboard statistics and convert Django's grouped response
  * into the flat fields expected by the dashboard page.
  */
-export function useDashboard() {
-  return useFetch<DashboardData>(
-    async () => {
-      // Django returns related metrics in groups such as employees,
-      // payroll, attendance, time_off, and departments.
-      const response = await apiRequest<DashboardData>("/dashboard");
+export function useDashboard(params: Record<string, string>) {
+  return useFetch<DashboardData>(async () => {
+    // Django returns related metrics in groups such as employees,
+    // payroll, attendance, time_off, and departments.
+    const response = await apiRequest<DashboardData>("/dashboard", { params });
 
-      const employees = response.employees;
-      const payroll = response.payroll;
-      const attendance = response.attendance;
-      const timeOff = response.time_off;
+    const employees = response.employees;
+    const payroll = response.payroll;
+    const attendance = response.attendance;
+    const timeOff = response.time_off;
 
-      // The backend calls the department's expenditure "salary_expenditure".
-      // The dashboard's chart uses "department_name" and "total_salary".
-      const departmentSalaryCosts = (response.departments ?? []).map(
-        (department) => ({
-          department_name: department.name,
-          total_salary: Number(department.salary_expenditure ?? 0),
-        }),
-      );
+    // The backend calls the department's expenditure "salary_expenditure".
+    // The dashboard's chart uses "department_name" and "total_salary".
+    const departmentSalaryCosts = (response.departments ?? []).map(
+      (department) => ({
+        department_name: department.name,
+        total_salary: Number(department.salary_expenditure ?? 0),
+      }),
+    );
 
-      return {
-        ...response,
+    return {
+      ...response,
 
-        // Workforce summary cards.
-        total_employees: Number(employees?.total ?? 0),
-        active_employees: Number(employees?.active ?? 0),
-        employees_on_leave: Number(employees?.on_leave ?? 0),
+      // Workforce summary cards.
+      total_employees: Number(employees?.total ?? 0),
+      active_employees: Number(employees?.active ?? 0),
+      employees_on_leave: Number(employees?.on_leave ?? 0),
 
-        // Leave review queue.
-        pending_time_off_requests: Number(timeOff?.pending ?? 0),
-        approved_time_off_requests: Number(timeOff?.approved ?? 0),
+      // Leave review queue.
+      pending_time_off_requests: Number(timeOff?.pending ?? 0),
+      approved_time_off_requests: Number(timeOff?.approved ?? 0),
 
-        // Attendance summary.
-        attendance_health: Number(attendance?.health_percentage ?? 0),
-        present_attendance: Number(attendance?.present ?? 0),
+      // Attendance summary.
+      attendance_health: Number(attendance?.health_percentage ?? 0),
+      present_attendance: Number(attendance?.present ?? 0),
 
-        // Payroll summary.
-        total_net_paid: Number(payroll?.total_net_paid ?? 0),
-        recent_payslips: Number(payroll?.payslips_generated ?? 0),
+      // Payroll summary.
+      total_net_paid: Number(payroll?.total_net_paid ?? 0),
+      recent_payslips: Number(payroll?.payslips_generated ?? 0),
 
-        // Department expenditure chart.
-        department_salary_costs: departmentSalaryCosts,
-      };
-    },
-    [],
-  );
+      // Department expenditure chart.
+      department_salary_costs: departmentSalaryCosts,
+    };
+  }, [params]);
 }
 
 export const salaryStructureApi = {
   create: (data: Partial<SalaryStructure>) =>
-    apiRequest<SalaryStructure>("/salary/structures", {
+    apiRequest<SalaryStructure>("/salary-structures", {
       method: "POST",
       body: data,
     }),
 
   update: (id: string, data: Partial<SalaryStructure>) =>
-    apiRequest<SalaryStructure>(`/salary/structures/${id}`, {
+    apiRequest<SalaryStructure>(`/salary-structures/${id}`, {
       method: "PATCH",
       body: data,
     }),
@@ -329,7 +290,7 @@ export const salaryRuleApi = {
   create: (data: Partial<SalaryRule>) => {
     const { salary_structure_id, ...fields } = data;
 
-    return apiRequest<SalaryRule>("/salary/rules", {
+    return apiRequest<SalaryRule>("/salary-rules", {
       method: "POST",
       body: {
         ...fields,
@@ -341,7 +302,7 @@ export const salaryRuleApi = {
   update: (id: string, data: Partial<SalaryRule>) => {
     const { salary_structure_id, ...fields } = data;
 
-    return apiRequest<SalaryRule>(`/salary/rules/${id}`, {
+    return apiRequest<SalaryRule>(`/salary-rules/${id}`, {
       method: "PATCH",
       body: {
         ...fields,
@@ -379,23 +340,10 @@ export const payrunApi = {
       method: "POST",
     }),
 
-  validate: (id: string) =>
+  check: (id: string) =>
     apiRequest<PayrunValidation>(`/payruns/${id}/validation`),
-};
-
-export const payslipApi = {
-  downloadPdf: async (id: string, filename: string) => {
-    const blob = await apiDownload(`/payslips/${id}/pdf`);
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = filename;
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    window.URL.revokeObjectURL(url);
-  },
+  validate: (id: string) =>
+    apiRequest<Payrun>(`/payruns/${id}/validate`, { method: "POST" }),
+  paid: (id: string) =>
+    apiRequest<Payrun>(`/payruns/${id}/paid`, { method: "POST" }),
 };
