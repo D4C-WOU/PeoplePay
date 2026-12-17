@@ -4,11 +4,10 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from .models import SalaryRule, SalaryStructure
-from .services import calculate_salary_rules
+from .services import calculate_formula, calculate_salary_rules
 
 
 class SalaryRuleEngineTests(TestCase):
-
     @classmethod
     def setUpTestData(cls):
         # Create the salary structure used by all tests
@@ -218,3 +217,37 @@ class SalaryRuleEngineTests(TestCase):
                 self.structure,
                 Decimal("60000.00"),
             )
+
+
+class FormulaTests(TestCase):
+    def test_contract_base_and_computed_basic_are_distinct(self):
+        self.assertEqual(
+            calculate_formula(
+                "BASE_SALARY - BASIC + HRA",
+                Decimal(1000),
+                {"BASIC": Decimal(600), "HRA": Decimal(150)},
+            ),
+            Decimal(550),
+        )
+
+    def test_exact_decimal_arithmetic(self):
+        self.assertEqual(
+            calculate_formula("-(0.1 + 0.2) * 10 / 2", Decimal(100), {}),
+            Decimal("-1.50"),
+        )
+
+    def test_only_complete_previously_computed_codes_resolve(self):
+        with self.assertRaises(ValidationError):
+            calculate_formula("HRA2", Decimal(100), {"HRA": Decimal(10)})
+
+    def test_invalid_expressions_return_validation_errors(self):
+        for formula in [
+            "BASIC / 0",
+            "BASIC +",
+            "BASIC()",
+            "BASIC.real",
+            "()",
+            "1e9999999",
+        ]:
+            with self.subTest(formula=formula), self.assertRaises(ValidationError):
+                calculate_formula(formula, Decimal(100), {})

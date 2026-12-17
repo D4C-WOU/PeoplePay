@@ -1,8 +1,12 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.views import exception_handler
 
 
 def custom_exception_handler(exc, context):
-    # Let DRF create its normal error response first
+    if isinstance(exc, DjangoValidationError):
+        exc = ValidationError({"detail": " ".join(exc.messages)})
+
     response = exception_handler(exc, context)
 
     # Customize permission-denied responses

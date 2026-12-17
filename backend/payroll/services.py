@@ -1,4 +1,7 @@
-from decimal import Decimal, ROUND_HALF_UP
+import ast
+import operator
+import re
+from decimal import ROUND_HALF_UP, Decimal, DecimalException
 
 from django.core.exceptions import ValidationError
 
@@ -42,20 +45,19 @@ def calculate_salary_rules(salary_structure, base_salary):
                 calculated_values,
             )
 
-            amount = (base_value * (rule.percentage or Decimal("0.00"))) / Decimal(
-                "100"
-            )
+            amount = (base_value * (rule.percentage or Decimal("0.00"))) / Decimal(100)
 
         # Formula rules use previously calculated rule values
         elif rule.calculation_type == SalaryRule.CalculationType.FORMULA:
             if not rule.formula:
                 raise ValidationError(f"Salary rule {rule.code} requires a formula.")
 
-            amount = calculate_formula(
-                rule.formula,
-                base_salary,
-                calculated_values,
-            )
+            try:
+                amount = calculate_formula(rule.formula, base_salary, calculated_values)
+            except ValidationError as exc:
+                raise ValidationError(
+                    f"Salary rule {rule.code}: {exc.messages[0]}"
+                ) from exc
 
         # Round every salary rule to two decimal places
         amount = amount.quantize(
@@ -75,52 +77,45 @@ def calculate_salary_rules(salary_structure, base_salary):
 
 
 def get_rule_value(rule_code, base_salary, calculated_values):
-    # BASIC always represents the contract base salary
-    if rule_code == "BASIC":
+    if rule_code == "BASE_SALARY" or (
+        rule_code == "BASIC" and rule_code not in calculated_values
+    ):
         return base_salary
-
-    # Other values must already have been calculated
     if rule_code not in calculated_values:
         raise ValidationError(f"Salary rule {rule_code} has not been calculated yet.")
-
     return calculated_values[rule_code]
 
 
+OPERATIONS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+}
+
+
 def calculate_formula(formula, base_salary, calculated_values):
-    # Allow only basic arithmetic operators and salary rule codes
-    allowed_characters = set(
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        "abcdefghijklmnopqrstuvwxyz"
-        "0123456789"
-        "._ +-*()/"
-    )
+    expression = formula.strip()
+    if len(expression) > 1024 or not re.fullmatch(r"[A-Za-z0-9._ +*/()-]+", expression):
+        raise ValidationError("Invalid formula length or characters.")
 
-    if any(character not in allowed_characters for character in formula):
-        raise ValidationError("Formula contains unsupported characters.")
-
-    expression = formula
-
-    # Replace BASIC and calculated rule codes with their values
-    values = {
-        "BASIC": base_salary,
-        **calculated_values,
-    }
-
-    for code, value in sorted(
-        values.items(),
-        key=lambda item: len(item[0]),
-        reverse=True,
-    ):
-        expression = expression.replace(code, str(value))
+    def evaluate(node):
+        if isinstance(node, ast.Name):
+            return get_rule_value(node.id, base_salary, calculated_values)
+        if isinstance(node, ast.Constant):
+            # Read the original decimal digits without a float conversion.
+            literal = ast.get_source_segment(expression, node)
+            if re.fullmatch(r"(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)", literal):
+                return Decimal(literal)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = evaluate(node.operand)
+            return -value if isinstance(node.op, ast.USub) else value
+        if isinstance(node, ast.BinOp) and type(node.op) in OPERATIONS:
+            return OPERATIONS[type(node.op)](evaluate(node.left), evaluate(node.right))
+        raise ValidationError("Use only rule codes, numbers and arithmetic operators.")
 
     try:
-        # Evaluate only the restricted arithmetic expression
-        result = eval(
-            expression,
-            {"__builtins__": {}},
-            {},
-        )
-    except Exception as exc:
-        raise ValidationError(f"Invalid salary rule formula: {formula}") from exc
-
-    return Decimal(str(result))
+        result = evaluate(ast.parse(expression, mode="eval").body)
+        return result.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (SyntaxError, DecimalException, ValueError, RecursionError) as exc:
+        raise ValidationError("Invalid salary rule formula.") from exc

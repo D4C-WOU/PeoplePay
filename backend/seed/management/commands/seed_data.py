@@ -3,21 +3,23 @@ from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
-from users.models import User
+from attendance.models import AttendanceRecord
+from attendance.services import update_attendance_hours
+from contracts.models import Contract
 from employees.models import (
     Department,
     Employee,
     WorkSchedule,
     WorkScheduleDay,
 )
-from contracts.models import Contract
-from attendance.models import AttendanceRecord
+from payroll.models import SalaryRule, SalaryStructure
 from time_off.models import (
-    TimeOffType,
     TimeOffAllocation,
+    TimeOffType,
 )
-from payroll.models import SalaryStructure, SalaryRule
+from users.models import User
 
 
 class Command(BaseCommand):
@@ -264,9 +266,9 @@ class Command(BaseCommand):
     # Create active contracts that payroll will later use.
     def seed_contracts(self, employees, schedules):
         salary_data = {
-            "EMP001": Decimal("60000"),
-            "EMP002": Decimal("50000"),
-            "EMP003": Decimal("45000"),
+            "EMP001": Decimal(60000),
+            "EMP002": Decimal(50000),
+            "EMP003": Decimal(45000),
         }
 
         for employee_number, employee in employees.items():
@@ -323,20 +325,19 @@ class Command(BaseCommand):
                         time(13, 0),
                     )
 
-                AttendanceRecord.objects.update_or_create(
+                record, _ = AttendanceRecord.objects.update_or_create(
                     employee=employee,
                     attendance_date=attendance_date,
                     defaults={
                         "work_schedule": employee.work_schedule,
-                        "check_in": check_in,
-                        "check_out": check_out,
+                        "check_in": timezone.make_aware(check_in),
+                        "check_out": timezone.make_aware(check_out),
                         "expected_hours": Decimal("7.5"),
-                        "worked_hours": Decimal("0"),
-                        "overtime_hours": Decimal("0"),
                         "status": status,
                         "notes": "Demo attendance record",
                     },
                 )
+                update_attendance_hours(record)
 
     # Create the leave types used by the HR workflow.
     def seed_time_off(self):
@@ -391,8 +392,8 @@ class Command(BaseCommand):
                 time_off_type=annual,
                 allocation_year=2026,
                 defaults={
-                    "allocated_days": Decimal("20"),
-                    "used_days": Decimal("2"),
+                    "allocated_days": Decimal(20),
+                    "used_days": Decimal(2),
                     "status": TimeOffAllocation.Status.APPROVED,
                     "valid_from": date(2026, 1, 1),
                     "valid_until": date(2026, 12, 31),
@@ -404,8 +405,8 @@ class Command(BaseCommand):
                 time_off_type=sick,
                 allocation_year=2026,
                 defaults={
-                    "allocated_days": Decimal("12"),
-                    "used_days": Decimal("0"),
+                    "allocated_days": Decimal(12),
+                    "used_days": Decimal(0),
                     "status": TimeOffAllocation.Status.APPROVED,
                     "valid_from": date(2026, 1, 1),
                     "valid_until": date(2026, 12, 31),
@@ -439,7 +440,7 @@ class Command(BaseCommand):
                 "category": SalaryRule.Category.ALLOWANCE,
                 "sequence": 20,
                 "calculation_type": SalaryRule.CalculationType.PERCENTAGE,
-                "percentage": Decimal("20"),
+                "percentage": Decimal(20),
                 "based_on": "BASIC",
             },
             {
@@ -456,7 +457,7 @@ class Command(BaseCommand):
                 "category": SalaryRule.Category.DEDUCTION,
                 "sequence": 40,
                 "calculation_type": SalaryRule.CalculationType.PERCENTAGE,
-                "percentage": Decimal("12"),
+                "percentage": Decimal(12),
                 "based_on": "BASIC",
             },
             {

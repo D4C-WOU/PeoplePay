@@ -51,7 +51,7 @@ export default function Rules() {
   return (
     <Page
       title="Salary rules"
-      sub="Rules run in sequence. Formulas can reference BASIC and earlier rule codes."
+      sub="Use BASE_SALARY for the contract wage. Formulas can also use earlier rule codes."
       actions={
         write && (
           <Add

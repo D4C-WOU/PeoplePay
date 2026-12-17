@@ -2,6 +2,8 @@ from datetime import date
 
 from django.core.exceptions import ValidationError
 
+from employees.models import Employee
+
 from .models import Contract
 
 
@@ -9,6 +11,9 @@ def get_applicable_contract(employee, period_start: date, period_end: date):
     # Make sure the payroll period is valid
     if period_end < period_start:
         raise ValidationError("Payroll period end date cannot be before start date.")
+
+    if employee.status == Employee.Status.TERMINATED:
+        raise ValidationError(f"Employee {employee.employee_number} is terminated.")
 
     # Find contracts that started before the payroll period
     contracts = Contract.objects.filter(
@@ -40,5 +45,6 @@ def get_applicable_contract(employee, period_start: date, period_end: date):
             f"{employee.employee_number} for the selected payroll period."
         )
 
-    # Return the contract payroll should use
+    if applicable_contract.status != Contract.Status.ACTIVE:
+        raise ValidationError(f"Contract for {employee.employee_number} is not active.")
     return applicable_contract

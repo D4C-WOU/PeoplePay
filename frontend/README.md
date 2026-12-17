@@ -29,7 +29,7 @@ Open [PeoplePay360](http://localhost:3000). The signed-in role determines the la
 - Time off includes requests, allocations and type settings. Open a pending row to approve or refuse it. Requests use calendar dates. Allocation creation uses a calendar year.
 - Work schedules allow editing existing days. Add new day records in Django admin. Schedule changes use separate API requests, so refresh and check the saved days after a failed update.
 - Payroll managers choose the salary structure and dates, then explicitly select employees before creating a draft. Only one contract may cover the whole period and it must be active and match the structure.
-- For a local demo, check the seeded Basic Salary formula in Payroll → Salary rules. The current Django calculator recognizes `BASIC` as the contract base, while the seed sets `BASE_SALARY`. Computation fails with that seed value.
+- In salary formulas, BASE_SALARY is the contract wage. BASIC uses that wage until the BASIC rule has been calculated. Later formulas can reference earlier rule codes.
 - Open a run to compute, review warnings, validate and mark paid. The final action updates status only. Open any payslip to print or save PDF in the browser.
 - Times use Asia/Kolkata. Reports display aggregate payroll amounts in INR. Individual payslips use the recorded currency.
 
