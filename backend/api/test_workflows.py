@@ -97,8 +97,9 @@ class AccessTests(WorkspaceTests):
 
     def test_payroll_reader_cannot_create_run(self):
         self.as_user(self.payroll_reader)
+        before = Payrun.objects.count()
         self.draft(expected=403)
-        self.assertFalse(Payrun.objects.exists())
+        self.assertEqual(Payrun.objects.count(), before)
 
     def test_only_admin_can_change_user_access(self):
         url = f"/api/users/{self.other.user_id}/"
@@ -157,14 +158,16 @@ class PeopleTests(WorkspaceTests):
                 self.assertEqual({row["employee"] for row in rows}, {self.employee.pk})
 
     def test_attendance_correction_recomputes_break_and_overtime(self):
-        record = AttendanceRecord.objects.get(
-            employee=self.employee, attendance_date=date(2026, 9, 1)
-        )
+        record = AttendanceRecord.objects.filter(
+            employee=self.employee,
+            status=AttendanceRecord.Status.PRESENT,
+        ).order_by("attendance_date").first()
+        attendance_date = record.attendance_date.isoformat()
         response = self.client.patch(
             f"/api/attendance/{record.pk}/",
             {
-                "check_in": "2026-09-01T09:00:00+05:30",
-                "check_out": "2026-09-01T18:30:00+05:30",
+                "check_in": f"{attendance_date}T09:00:00+05:30",
+                "check_out": f"{attendance_date}T18:30:00+05:30",
             },
             format="json",
         )
@@ -176,19 +179,22 @@ class PeopleTests(WorkspaceTests):
         self.assertIsNotNone(record.corrected_at)
 
     def test_duplicate_daily_attendance_is_rejected(self):
+        record = AttendanceRecord.objects.filter(
+            employee=self.employee,
+        ).order_by("attendance_date").first()
         self.post(
             "attendance",
             {
                 "employee": self.employee.pk,
                 "work_schedule": self.employee.work_schedule_id,
-                "attendance_date": "2026-09-01",
+                "attendance_date": record.attendance_date.isoformat(),
                 "status": "PRESENT",
             },
             expected=400,
         )
         self.assertEqual(
             AttendanceRecord.objects.filter(
-                employee=self.employee, attendance_date="2026-09-01"
+                employee=self.employee, attendance_date=record.attendance_date
             ).count(),
             1,
         )
@@ -242,30 +248,44 @@ class PeopleTests(WorkspaceTests):
         self.assertEqual(balance.remaining_days, 8)
 
     def test_invalid_leave_period_creates_no_request(self):
+        before = TimeOffRequest.objects.count()
         self.request_leave(end="2026-09-13", expected=400)
-        self.assertFalse(TimeOffRequest.objects.exists())
+        self.assertEqual(TimeOffRequest.objects.count(), before)
 
     def test_refusal_is_final(self):
-        path = f"time-off/requests/{self.request_leave()['id']}"
+        request_id = self.request_leave()["id"]
+        path = f"time-off/requests/{request_id}"
         self.assertEqual(self.post(path + "/reject")["status"], "REJECTED")
         self.post(path + "/approve", expected=400)
-        self.assertEqual(TimeOffRequest.objects.get().status, "REJECTED")
+        self.assertEqual(TimeOffRequest.objects.get(pk=request_id).status, "REJECTED")
 
 
 class DemoDataTests(WorkspaceTests):
     def test_seeded_attendance_preserves_local_time_and_deducts_breaks(self):
-        for number, day, hour, minute, hours in [
-            ("EMP001", 1, 9, 0, "7.50"),
-            ("EMP002", 2, 9, 30, "7.00"),
-            ("EMP003", 3, 9, 0, "3.00"),
-        ]:
-            with self.subTest(employee=number):
-                record = AttendanceRecord.objects.get(
-                    employee__employee_number=number, attendance_date=date(2026, 9, day)
-                )
-                local = timezone.localtime(record.check_in)
-                self.assertEqual((local.hour, local.minute), (hour, minute))
-                self.assertEqual(record.worked_hours, Decimal(hours))
+        late = AttendanceRecord.objects.get(
+            employee__employee_number="EMP001",
+            status=AttendanceRecord.Status.LATE,
+        )
+        local = timezone.localtime(late.check_in)
+        self.assertEqual((local.hour, local.minute), (10, 30))
+        self.assertEqual(late.worked_hours, Decimal("7.00"))
+
+        half_day = AttendanceRecord.objects.get(
+            employee__employee_number="EMP003",
+            status=AttendanceRecord.Status.HALF_DAY,
+        )
+        self.assertIsNotNone(half_day.check_in)
+        self.assertIsNotNone(half_day.check_out)
+        self.assertGreater(half_day.worked_hours, Decimal("0.00"))
+        for status in (
+            AttendanceRecord.Status.ABSENT,
+            AttendanceRecord.Status.ON_LEAVE,
+            AttendanceRecord.Status.HOLIDAY,
+        ):
+            record = AttendanceRecord.objects.filter(status=status).first()
+            self.assertIsNotNone(record)
+            self.assertIsNone(record.check_in)
+            self.assertIsNone(record.check_out)
 
     def test_unmodified_seed_can_compute_payroll(self):
         self.as_user(self.manager)
@@ -281,7 +301,7 @@ class PayrunTests(WorkspaceTests):
 
     def test_empty_selection_is_rejected_without_a_draft(self):
         self.draft(selected=[], expected=400)
-        self.assertFalse(Payrun.objects.exists())
+        self.assertFalse(Payrun.objects.filter(name="September").exists())
 
     def test_selection_totals_and_paid_history(self):
         run = self.draft()
@@ -289,10 +309,10 @@ class PayrunTests(WorkspaceTests):
         self.assertEqual(run["status"], "DRAFT")
         self.assertEqual(run["selected_employees"], [self.employee.pk])
         self.assertEqual(run["employee_count"], 1)
-        self.assertFalse(Payslip.objects.exists())
+        self.assertFalse(Payslip.objects.filter(payrun_id=run["id"]).exists())
         computed = self.post(path + "/compute")
         self.assertEqual(computed["status"], "COMPUTED")
-        slip = Payslip.objects.get()
+        slip = Payslip.objects.get(payrun_id=run["id"])
         self.assertEqual(slip.employee, self.employee)
         self.assertEqual(slip.gross_amount, 72000)
         self.assertEqual(slip.deduction_amount, 7200)
@@ -320,30 +340,30 @@ class PayrunTests(WorkspaceTests):
         path = f"payruns/{self.draft()['id']}"
         result = self.post(path + "/compute", expected=400)
         self.assertIn("GROSS", result["detail"])
-        self.assertEqual(Payrun.objects.get().status, "DRAFT")
-        self.assertFalse(Payslip.objects.exists())
+        self.assertEqual(Payrun.objects.get(pk=path.split("/")[1]).status, "DRAFT")
+        self.assertFalse(Payslip.objects.filter(payrun_id=path.split("/")[1]).exists())
 
     def test_inactive_contract_rolls_back_whole_run(self):
         self.other.contracts.update(status="DRAFT")
         run = self.draft(selected=[self.employee.pk, self.other.pk])
         path = f"payruns/{run['id']}"
         self.post(path + "/compute", expected=400)
-        self.assertFalse(Payslip.objects.exists())
-        self.assertEqual(Payrun.objects.get().status, "DRAFT")
+        self.assertFalse(Payslip.objects.filter(payrun_id=run["id"]).exists())
+        self.assertEqual(Payrun.objects.get(pk=run["id"]).status, "DRAFT")
 
     def test_terminated_employee_is_ineligible(self):
         self.employee.status = "TERMINATED"
         self.employee.save(update_fields=["status"])
         path = f"payruns/{self.draft()['id']}"
         self.post(path + "/compute", expected=400)
-        self.assertFalse(Payslip.objects.exists())
+        self.assertFalse(Payslip.objects.filter(payrun_id=path.split("/")[1]).exists())
 
     def test_draft_cannot_skip_compute(self):
         path = f"payruns/{self.draft()['id']}"
         for action in ("validate", "paid"):
             self.post(f"{path}/{action}", expected=400)
-        self.assertEqual(Payrun.objects.get().status, "DRAFT")
-        self.assertFalse(Payslip.objects.exists())
+        self.assertEqual(Payrun.objects.get(pk=path.split("/")[1]).status, "DRAFT")
+        self.assertFalse(Payslip.objects.filter(payrun_id=path.split("/")[1]).exists())
 
     def test_missing_bank_details_block_validation(self):
         self.employee.bank_account_number = ""
@@ -354,7 +374,7 @@ class PayrunTests(WorkspaceTests):
         self.assertFalse(report["valid"])
         self.assertIn("bank", " ".join(report["warnings"]).lower())
         self.post(path + "/validate", expected=400)
-        self.assertEqual(Payrun.objects.get().status, "COMPUTED")
+        self.assertEqual(Payrun.objects.get(pk=path.split("/")[1]).status, "COMPUTED")
 
     def test_duplicate_period_warns_and_blocks_validation(self):
         self.post(f"payruns/{self.draft()['id']}/compute")

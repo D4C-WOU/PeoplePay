@@ -1,543 +1,470 @@
-# PeoplePay360 — Integrated HR & Payroll Management Platform
+# PeoplePay360 — HR & Payroll Management Platform
 
-**A collaborative full-stack hackathon project | Django REST Framework · PostgreSQL · Next.js**
+**PeoplePay360** is an integrated Human Resources and Payroll Management platform developed as a **hackathon project**. It brings employee records, contracts, working schedules, attendance, time off, salary configuration, payroll processing, payslips, and HR/payroll reporting into one connected workflow.
 
-PeoplePay360 is an integrated Human Resource and Payroll Management Platform designed to streamline the employee lifecycle — from employee onboarding and contract management to attendance tracking, leave administration, payroll processing, and payslip generation.
+The project was built collaboratively: **Nand Joshi contributed to backend development**, while the frontend was developed by **Vedant Trivedi**.
 
-Developed as part of a hackathon challenge, the project focuses on solving practical HR and payroll problems through interconnected modules, structured business logic, configurable salary computation, and role-based access control.
-
-Rather than treating HR operations as isolated CRUD functionalities, PeoplePay360 connects employee records, employment contracts, working schedules, attendance, leave allocations, and payroll into a unified workflow.
+> **Project context:** The hackathon problem statement focused on building an end-to-end HR and payroll workflow—not just separate employee CRUD screens. The central employee record connects contracts and schedules with attendance and leave activity; configurable salary structures and rules then drive payrun calculations and payslip generation.
 
 ---
 
-## The Problem
+## At a glance
 
-Traditional HR systems often manage employee information, attendance, leave, and payroll independently. This creates operational challenges:
-
-- Employee contracts and salary information can become disconnected.
-- Attendance exceptions and overtime require additional calculations.
-- Leave balances must remain consistent with approved requests.
-- Payroll calculations depend on the employee's applicable contract and salary structure.
-- Payroll teams need to identify incomplete information and potential inconsistencies before processing payments.
-
-**Our objective:** Build an integrated platform that connects these operations and supports a structured employee-to-payroll workflow.
-
-## The Solution
-
-PeoplePay360 brings these processes together through a centralized HR and Payroll platform.
-
-The system connects employee master records with contracts and working schedules, tracks attendance and time-off activities, and uses configurable salary structures and salary rules to calculate payroll.
-
-HR and payroll administrators can process payruns, review generated payslips, validate payroll records, track payment status, and generate downloadable PDF payslips.
-
-A centralized dashboard aggregates operational information across departments, attendance, leave, and payroll to provide a consolidated view of organizational activity.
+- **Project type:** Hackathon project / working software prototype
+- **Repository:** [D4C-WOU/PeoplePay](https://github.com/D4C-WOU/PeoplePay)
+- **Backend:** Python, Django, Django REST Framework
+- **Database:** PostgreSQL
+- **Authentication:** JWT with role-based access control
+- **Frontend:** Next.js and React
+- **My contribution:** Backend development
 
 ---
 
-## Key Features
+## Application preview
 
-### 1. Employee & Organization Management
-- Centralized employee profile management.
-- Department and organizational structure management.
-- Employee status and employment information tracking.
-- Manager, job position, and work schedule assignments.
-- Employee-related contract, attendance, and leave records.
+The following screenshots show selected application workflows. They are stored in [`assets/`](assets/).
 
-### 2. Contract & Work Schedule Management
-- Employee-linked employment contracts.
-- Historical contract records.
-- Contract validity and date-range validation.
-- Period-specific contract selection for payroll processing.
-- Configurable weekly working schedules.
-- Automatic working-hour calculations based on schedule configuration.
+### 1. HR and payroll dashboard
 
-### 3. Attendance Management
-- Employee check-in and check-out records.
-- Expected and actual working-hour calculations.
-- Overtime tracking.
-- Attendance status management, including present, absent, late, half-day, and leave.
-- Attendance correction and exception handling.
+The dashboard brings together payroll, employee, attendance, leave, and department-level information.
 
-### 4. Time-Off Management
-- Configurable leave types and policies.
-- Employee leave allocations and balances.
-- Time-off request submission.
-- Approval and rejection workflows.
-- Automatic allocation updates when eligible leave requests are approved.
-- Tracking of used and remaining leave balances.
+![PeoplePay360 dashboard](assets/dashboard-overview.png)
 
-### 5. Configurable Salary Structures & Rules
+### 2. Employee management
 
-One of the core capabilities of PeoplePay360 is its configurable payroll calculation system.
+Employee records act as the central reference for related HR and payroll information.
 
-Instead of relying entirely on hardcoded salary values, the platform supports salary structures containing individual salary rules.
+![Employee directory](assets/employee-directory.png)
 
-Supported calculation methods:
-- **Fixed:** Calculates a predefined monetary amount.
-- **Percentage:** Calculates an amount based on a percentage.
-- **Formula:** Evaluates supported arithmetic expressions and previously calculated salary components.
+### 3. Contract management
 
-Salary rules support categories such as:
-- Basic salary
-- Allowances
-- Gross salary
-- Deductions
-- Net salary
+Contracts capture employment terms, salary, work schedules, salary structures, and contract status.
 
-Rules are evaluated according to their configured sequence, allowing subsequent calculations to depend on previously computed components.
+![Contract management](assets/contract-management.png)
 
-### 6. Payroll Processing & Payruns
-- Payroll period and salary structure selection.
-- Employee selection for individual payruns.
-- Automated payroll computation.
-- Gross salary, deductions, and net salary calculation.
-- Payroll validation before finalization.
-- Warnings for missing employee information and potential duplicate payslips.
-- Payrun status tracking and historical records.
+### 4. Attendance tracking
 
-### 7. Payslip Generation & Distribution
-- Individual employee payslip generation.
-- Detailed salary component breakdowns.
-- Historical payroll calculation snapshots.
-- PDF payslip generation using ReportLab.
-- Bulk payslip email distribution through the payroll workflow.
+Attendance records include employee, date, schedule, status, check-in/check-out, expected hours, worked hours, and overtime.
 
-### 8. HR & Payroll Dashboard
-A centralized dashboard aggregates information from multiple business modules.
+![Attendance tracking](assets/attendance-entry.png)
 
-It provides:
-- Employee headcount and employment status.
-- Total net salary paid and average salary.
-- Generated payslip statistics.
-- Attendance health and overtime summaries.
-- Time-off request statistics and leave balances.
-- Department-wise employee and salary expenditure.
-- Monthly salary trends.
-- Operational warnings and payroll-related alerts.
+### 5. Time-off management
 
-Dashboard data supports filtering by payroll period, department, and employee type.
+The application includes leave allocations and configurable time-off types.
+
+![Leave allocations](assets/leave-allocations.png)
+
+![Time-off types](assets/leave-types.png)
+
+### 6. Payroll processing
+
+A payrun is configured for a payroll period and salary structure, after which eligible employees can be selected for processing.
+
+![Payrun setup](assets/payrun-setup.png)
+
+![Payrun employee selection](assets/payrun-employee-selection.png)
+
+### 7. Configurable salary rules
+
+Salary components can use fixed, percentage-based, or formula-based calculations, with sequence ordering and dependencies.
+
+![Salary rules](assets/salary-rules.png)
+
+### 8. Payslip generation
+
+Payslips preserve the salary breakdown, including earnings, deductions, gross salary, and net salary.
+
+![Payslip breakdown](assets/payslip-breakdown.png)
+
+### 9. User access
+
+The application includes role-based user access for different HR and payroll responsibilities.
+
+![User access](assets/user-access.png)
 
 ---
 
-## Technology Stack
+## The problem
 
-The project uses a decoupled frontend and backend architecture.
+HR and payroll operations depend on information that is closely related but often maintained in separate records. Payroll needs to use the contract that applies to the selected period; attendance depends on working schedules; leave balances depend on allocations and approved requests; and salary calculations must turn configured earnings and deductions into understandable payslips.
 
-| Layer | Technology |
-|---|---|
-| Frontend Framework | Next.js 16 |
-| Frontend Library | React 19 |
-| Frontend Language | TypeScript |
-| Styling | Tailwind CSS 4 |
-| UI Components | Base UI, shadcn/ui components |
-| Icons | Lucide React |
-| Backend Language | Python 3.13 |
-| Backend Framework | Django 5.2 |
-| API Development | Django REST Framework |
-| Database | PostgreSQL 18 |
-| Authentication | JWT (Simple JWT) |
-| PDF Generation | ReportLab |
-| Testing | Pytest, Pytest-Django |
-| Database Management | Django ORM and Migrations |
+The hackathon challenge was to connect these operations into a coherent workflow, with the employee record serving as the central point of reference.
+
+## What the platform covers
+
+### Human resource management
+
+- Employee profiles and employment information
+- Department and manager associations
+- Work schedule assignment
+- Employment contracts and contract history
+- Employee status management
+
+### Working schedules and attendance
+
+- Weekly work schedule configuration
+- Daily attendance records
+- Check-in and check-out tracking
+- Expected and worked hours
+- Overtime calculation
+- Attendance status and correction information
+
+### Time-off management
+
+- Configurable time-off types
+- Employee leave allocations
+- Time-off requests
+- Approval and rejection workflows
+- Remaining leave balance tracking
+- Allocation updates for approved leave
+
+### Salary configuration and payroll
+
+- Salary structures containing configurable salary rules
+- Fixed, percentage-based, and formula-based rule methods
+- Salary categories for basic pay, allowances, gross salary, deductions, and net salary
+- Rule sequence ordering and dependencies
+- Payroll period and payrun management
+- Employee selection for payruns
+- Gross, deduction, and net salary calculations
+- Payslip records and salary-line snapshots
+- PDF payslip generation
+
+### Reporting and access management
+
+- HR and payroll dashboard
+- Employee, attendance, leave, and payroll summaries
+- Department information and monthly salary trends
+- JWT-based authentication
+- Role-based access control
+- Employee self-service access
 
 ---
 
-## System Architecture
+## My contribution — Backend development
 
-PeoplePay360 follows a modular backend architecture with a separate Next.js frontend.
+I primarily contributed to the backend implementation of PeoplePay360.
 
-The frontend handles the user-facing experience and communicates with the backend through REST APIs. The Django backend owns the application's business logic, authentication, authorization, database operations, and payroll calculations.
+My work focused on the server-side functionality that supports the platform's HR and payroll workflows:
 
-### High-Level Architecture
+- Developing REST APIs using Django REST Framework.
+- Structuring backend functionality into Django applications around business domains.
+- Working with PostgreSQL for relational data storage and model relationships.
+- Implementing JWT authentication and role-based permissions.
+- Building backend functionality for employee, contract, attendance, and time-off workflows.
+- Implementing salary structures, salary rules, payroll calculations, payruns, and payslip functionality.
+- Supporting dashboard data aggregation and PDF payslip generation.
+- Separating reusable business logic into service modules and API request handling into DRF views and serializers.
+
+**Frontend contribution:** The frontend was developed by my collaborator, who worked on the user-facing application and its workflows.
+
+> Replace this sentence with your collaborator's name and profile link before publishing: **Frontend development — [Collaborator Name](https://www.linkedin.com/)**.
+
+---
+
+## Technology stack
+
+| Area                    | Technology                       |
+| ----------------------- | -------------------------------- |
+| Backend language        | Python 3.13                      |
+| Backend framework       | Django 5.2                       |
+| API development         | Django REST Framework            |
+| Database                | PostgreSQL 18                    |
+| Authentication          | Django REST Framework Simple JWT |
+| CORS                    | Django CORS Headers              |
+| PDF generation          | ReportLab                        |
+| Automated testing       | Pytest, Pytest-Django            |
+| Frontend                | Next.js, React                   |
+| Optional infrastructure | Redis, Celery                    |
+
+Redis and Celery are optional and are not required for the documented core backend workflow.
+
+---
+
+## Backend architecture
+
+The backend uses a modular Django application structure. Each application is responsible for a specific business domain, while service modules contain reusable business logic.
 
 ```text
-                 PEOPLEPAY360
-                      |
-          +-----------+-----------+
-          |                       |
-     FRONTEND                  BACKEND
-          |                       |
-     Next.js 16              Django 5.2
-     React 19                     |
-     TypeScript            Django REST Framework
-          |                       |
-          +------ REST APIs ------+
-                                  |
-                         Business Logic Layer
-                                  |
-              +-------------------+------------------+
-              |          |         |         |        |
-          Employees  Contracts Attendance Time Off Payroll
-              |          |         |         |        |
-              +-------------------+------------------+
-                                  |
-                              PostgreSQL
-                                  |
-                         Persistent Data Layer
+backend/
+├── api/          # API views, serializers, permissions and dashboard
+├── attendance/   # Attendance records and calculations
+├── contracts/    # Employment contracts and contract logic
+├── employees/    # Employee and department records
+├── payroll/      # Salary structures, rules, payruns and payslips
+├── reports/      # Reporting functionality
+├── time_off/     # Leave types, allocations and requests
+├── users/        # Custom user model and user-related logic
+├── config/       # Django settings and URL configuration
+├── manage.py
+├── pytest.ini
+└── requirements.txt
 ```
 
-### Backend Module Organization
+### Separation of responsibilities
 
-The backend is organized around individual business domains.
+| Layer              | Responsibility                           |
+| ------------------ | ---------------------------------------- |
+| Django models      | Database structure and relationships     |
+| Service modules    | Reusable business logic and calculations |
+| DRF serializers    | Input validation and data serialization  |
+| DRF views          | API request and response handling        |
+| Permission classes | Authentication and authorization rules   |
+| Django migrations  | Database schema changes                  |
 
-| Module | Responsibility |
-|---|---|
-| `employees/` | Employee profiles and organizational records |
-| `contracts/` | Employment contracts and contract validation |
-| `attendance/` | Attendance records and working-hour calculations |
-| `time_off/` | Leave requests, allocations, and approval workflows |
-| `payroll/` | Salary structures, salary rules, payruns, and payslips |
-| `users/` | User accounts and authentication-related models |
-| `api/` | REST API endpoints, serializers, permissions, and dashboard aggregation |
-| `reports/` | Reporting functionality |
-| `core/` | Shared utilities, pagination, and permissions |
-| `config/` | Django settings and application configuration |
-
-Business logic is separated into service modules wherever appropriate, keeping domain operations distinct from API request handling.
+The implementation uses Django's application structure and built-in capabilities rather than introducing unnecessary architectural layers.
 
 ---
 
-## Backend Engineering Highlights
+## Important backend workflows
 
-The backend was designed around the business rules and relationships required by an HR and payroll application.
-
-### 1. Period-Specific Contract Resolution
-
-An employee may have multiple employment contracts over time. Payroll must use the contract applicable to the selected payroll period.
-
-The backend validates contract date ranges and prevents overlapping contracts, helping ensure that payroll calculations use the correct employment terms.
-
-### 2. Configurable Payroll Calculation Engine
-
-Salary calculations are driven by configurable salary structures and ordered salary rules.
-
-The calculation flow:
+### Payroll calculation
 
 ```text
-Employee Contract
-       |
-       v
+Employee
+   |
+   v
+Applicable Contract
+   |
+   v
 Salary Structure
-       |
-       v
+   |
+   v
 Ordered Salary Rules
-       |
-       v
-Salary Components
-       |
-       v
+   |
+   v
+Calculated Salary Components
+   |
+   v
 Gross Salary
-       |
-       v
+   |
+   v
 Deductions
-       |
-       v
+   |
+   v
 Net Salary
-       |
-       v
-Payslip Generation
+   |
+   v
+Payslip
 ```
 
-Monetary calculations use Python's `Decimal` type to maintain financial precision, with amounts rounded to two decimal places.
+A payrun represents a payroll cycle for a defined period. Employees are selected for the payrun, payroll is calculated using the applicable contract and configured salary rules, and payslips preserve the resulting salary lines.
 
-### 3. Payroll Validation & Historical Records
+### Business rules and data consistency
 
-Payruns follow a processing lifecycle:
+The backend enforces business rules in application logic, including:
 
-**Draft → Computed → Validated → Paid**
-
-The system supports validation checks before payroll finalization and preserves payslip calculation details, including salary rule information and employee-related snapshots.
-
-This helps retain the context behind previously generated payroll records.
-
-### 4. Role-Based Access Control
-
-The backend implements role-based authorization using custom Django REST Framework permission classes.
-
-| Role | Access |
-|---|---|
-| Employee | Own employee information, attendance, and time-off functionality |
-| HR Manager | Employee and HR operations |
-| HR Payroll User | HR operations and payroll processing |
-| HR Payroll Manager | Broader HR and payroll management |
-| Admin | Full system access and user administration |
-
-Permissions are enforced at the backend API level rather than relying solely on frontend navigation restrictions.
-
-### 5. Employee Self-Service
-
-Authenticated employees can access their own relevant employee, attendance, and time-off information.
-
-The backend resolves the employee profile associated with the authenticated account and restricts access to the appropriate records.
-
-### 6. Aggregated Dashboard APIs
-
-The dashboard API combines information from employees, contracts, attendance, time-off, and payroll modules.
-
-It supports period, department, and employee-type filters to provide consistent reporting across the platform.
+- Contract date-range validation and prevention of overlapping contracts for an employee.
+- Selection of the contract applicable to the payroll period.
+- Required calculation data for salary rules.
+- Percentage rules requiring a base rule.
+- Formula rules requiring a formula.
+- Salary rules executing in configured sequence order.
+- Decimal arithmetic for monetary calculations.
+- Attendance checkout validation against check-in time.
+- Time-off date-range validation and allocation updates for approved requests.
+- Preservation of payroll calculation details in payslip records.
 
 ---
 
-## Core End-to-End Workflows
-
-### Employee-to-Payslip Workflow
-
-1. Create an employee profile and assign the relevant department.
-2. Configure the employee's work schedule and employment contract.
-3. Record attendance and working-hour information.
-4. Configure salary structures and salary rules.
-5. Create a payrun by selecting the payroll period and eligible employees.
-6. Compute payroll using the applicable contracts and configured salary rules.
-7. Review payslips and validation warnings.
-8. Validate the payrun and update its payment status.
-9. Generate PDF payslips and distribute them to employees.
-
-### Leave Management Workflow
-
-1. Configure time-off types and allocation policies.
-2. Allocate leave to employees.
-3. Employees submit time-off requests.
-4. Authorized HR users review and approve or reject requests.
-5. Approved requests update the corresponding leave allocations.
-6. Updated leave information becomes available for HR reporting.
-
----
-
-## API Overview
-
-The backend exposes RESTful endpoints under `/api/`.
-
-| Endpoint | Functionality |
-|---|---|
-| `/api/auth/` | Authentication |
-| `/api/departments/` | Department management |
-| `/api/employees/` | Employee management |
-| `/api/work-schedules/` | Work schedule management |
-| `/api/work-schedule-days/` | Schedule-day configuration |
-| `/api/contracts/` | Contract management |
-| `/api/attendance/` | Attendance operations |
-| `/api/time-off-types/` | Leave type configuration |
-| `/api/time-off-allocations/` | Leave allocations |
-| `/api/time-off-requests/` | Leave requests |
-| `/api/salary-structures/` | Salary structures |
-| `/api/salary-rules/` | Salary calculation rules |
-| `/api/payruns/` | Payroll batch processing |
-| `/api/payslips/` | Payslip management |
-| `/api/dashboard/` | Aggregated dashboard data |
-
-### Authentication
+## Authentication and role-based access control
 
 The backend uses JWT authentication through Django REST Framework Simple JWT.
 
-- `POST /api/auth/login/` — Obtain access and refresh tokens.
-- `POST /api/auth/refresh/` — Refresh an access token.
+| Role                 | Access summary                                                                    |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `EMPLOYEE`           | Employee self-service access                                                      |
+| `HR_MANAGER`         | HR management operations                                                          |
+| `HR_PAYROLL_USER`    | HR access plus payrun and payslip operations; read access to salary configuration |
+| `HR_PAYROLL_MANAGER` | Broader HR and payroll management, including payroll configuration                |
+| `ADMIN`              | Full system access and user administration                                        |
 
-Authenticated requests use:
+Authenticated API requests use the Bearer token scheme:
 
 ```http
 Authorization: Bearer <access-token>
 ```
 
+### Authentication endpoints
+
+| Method | Endpoint             | Purpose                            |
+| ------ | -------------------- | ---------------------------------- |
+| `POST` | `/api/auth/login/`   | Authenticate and obtain JWT tokens |
+| `POST` | `/api/auth/refresh/` | Refresh an access token            |
+
 ---
 
-## Getting Started
+## API overview
+
+The main API route groups are:
+
+| Endpoint                     | Functionality              |
+| ---------------------------- | -------------------------- |
+| `/api/auth/`                 | Authentication             |
+| `/api/departments/`          | Department management      |
+| `/api/employees/`            | Employee management        |
+| `/api/work-schedules/`       | Work schedules             |
+| `/api/work-schedule-days/`   | Schedule day configuration |
+| `/api/contracts/`            | Employment contracts       |
+| `/api/attendance/`           | Attendance records         |
+| `/api/time-off-types/`       | Time-off configuration     |
+| `/api/time-off-allocations/` | Leave allocations          |
+| `/api/time-off-requests/`    | Leave requests             |
+| `/api/salary-structures/`    | Salary structures          |
+| `/api/salary-rules/`         | Salary rules               |
+| `/api/payruns/`              | Payroll processing cycles  |
+| `/api/payslips/`             | Employee payslips          |
+| `/api/dashboard/`            | Aggregated dashboard data  |
+
+The dashboard endpoint is:
+
+```http
+GET /api/dashboard/
+```
+
+It returns aggregated employee, payroll, attendance, time-off, department, and monthly salary trend information.
+
+---
+
+## Getting started — Backend
 
 ### Prerequisites
 
-Install the following:
-
 - Python 3.13
-- Node.js and npm
 - PostgreSQL 18
 - Git
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/D4C-WOU/PeoplePay.git
-cd PeoplePay
+cd PeoplePay/backend
 ```
 
-### 2. Backend Setup
+### 2. Create and activate a virtual environment
 
-Navigate to the backend:
-
-```bash
-cd backend
-```
-
-Create and activate a virtual environment:
-
-```bash
-python -m venv venv
-```
-
-Windows PowerShell:
+**Windows PowerShell**
 
 ```powershell
+python -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
-Install dependencies:
+### 3. Install dependencies
 
 ```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 3. Configure Environment Variables
+### 4. Configure environment variables
 
-Create a `.env` file inside the `backend/` directory.
+Create a `.env` file inside the `backend/` directory:
 
 ```env
-SECRET_KEY=your-django-secret-key
+SECRET_KEY=replace-with-a-secure-development-key
 DEBUG=True
 
 DB_NAME=peoplepay360
 DB_USER=postgres
-DB_PASSWORD=your-postgres-password
+DB_PASSWORD=your_postgres_password
 DB_HOST=localhost
 DB_PORT=5432
 
 REDIS_URL=redis://127.0.0.1:6379/0
 ```
 
-Create a PostgreSQL database named `peoplepay360` and configure the credentials to match your environment.
+Create a PostgreSQL database named `peoplepay360` and ensure the connection values match your local configuration.
 
-**Important:** Use a secure secret key and appropriate production settings when deploying. Never commit real credentials or environment files.
-
-### 4. Apply Database Migrations
+### 5. Apply migrations
 
 ```bash
 python manage.py migrate
 ```
 
-Create an administrator account:
+### 6. Create an administrator account
 
 ```bash
 python manage.py createsuperuser
 ```
 
-### 5. Start the Backend
+### 7. Start the backend server
 
 ```bash
 python manage.py runserver
 ```
 
-The backend will be available at:
+The local backend server runs at:
 
-`http://127.0.0.1:8000/`
+```text
+http://127.0.0.1:8000/
+```
 
-### 6. Frontend Setup
+Django Admin is available at:
 
-Open a separate terminal:
+```text
+http://127.0.0.1:8000/admin/
+```
+
+### Frontend
+
+The frontend is maintained in the repository's frontend directory. From the repository root:
 
 ```bash
 cd frontend
-```
-
-Install dependencies:
-
-```bash
 npm install
-```
-
-Start the development server:
-
-```bash
 npm run dev
 ```
 
-The frontend will be available at:
-
-`http://localhost:3000/`
-
-Ensure the frontend API configuration points to the running backend instance.
+Configure the frontend's API base URL to point to the running Django backend, using the environment-variable name expected by the frontend implementation.
 
 ---
 
-## Testing & Verification
+## Testing and verification
 
-The backend includes automated tests covering core application workflows and business logic.
+The backend README records the following verification results:
 
-Run the test suite:
-
-```bash
+```text
 pytest -q
-```
+29 passed
 
-Run Django's system checks:
-
-```bash
 python manage.py check
+System check identified no issues
 ```
 
-**Recorded backend verification:**
-- 29 automated tests passed.
-- Django system checks completed.
-- Dashboard API manually verified using JWT authentication.
+The documented test suite covers authentication, role-based permissions, employee and HR APIs, attendance, time off, salary structures and rules, payroll, payruns, payslips, and dashboard functionality.
+
+These are the recorded backend verification results; rerun the test suite against the current repository state before relying on them as a fresh verification.
 
 ---
 
-## Team Contributions
+## Hackathon project and collaboration
 
-PeoplePay360 was developed collaboratively as a hackathon project, with responsibilities divided across the backend and frontend.
+PeoplePay360 was developed in response to a hackathon challenge to build an integrated HR and payroll platform. The work involved connecting related business entities and implementing an end-to-end operational flow from employee and HR records through payroll calculation and payslip generation.
 
-### Backend Development — Nand Joshi
+The project was developed collaboratively:
 
-Responsible for backend architecture and implementation, including:
+- **Backend:** Nand Joshi
+- **Frontend:** [Collaborator Name — add profile link]
 
-- Designed and developed the Django backend using Django REST Framework.
-- Implemented relational data models and database integration with PostgreSQL.
-- Developed REST APIs for employee management, contracts, attendance, time-off, and payroll operations.
-- Implemented JWT authentication and role-based access control.
-- Developed payroll calculation logic using configurable salary structures and salary rules.
-- Implemented payrun processing, payroll validation, and payslip generation.
-- Developed attendance, working-hour, and leave-allocation business logic.
-- Implemented aggregated dashboard APIs and employee self-service functionality.
-- Worked on backend testing and verification.
+The repository represents a hackathon project and demonstration system. It should not be presented as a production payroll service without further security, deployment, operational, and compliance work.
 
-### Frontend Development — Project Collaborator
-
-Responsible for the frontend implementation, including:
-
-- Developed the user-facing application using Next.js, React, and TypeScript.
-- Implemented the HR and payroll dashboard and application navigation.
-- Built interfaces for employee, contract, attendance, and time-off management.
-- Developed payroll, payrun, and payslip user interfaces.
-- Integrated the frontend with backend APIs.
-
----
-
-## Project Context
-
-**Project Type:** Collaborative Hackathon Project  
-**Domain:** Human Resources & Payroll Management  
-**Development Focus:** Full-Stack Application Development, Backend Engineering, Business Logic, and REST API Design.
-
-PeoplePay360 was developed in response to a hackathon problem statement focused on building an integrated HR and Payroll solution.
-
-The project provided an opportunity to work on practical software engineering challenges, particularly relational data modelling, business-rule implementation, payroll processing, authentication, and coordination between independently developed frontend and backend components.
-
----
-
-## Future Improvements
+## Future improvements
 
 Potential areas for further development include:
 
-- More comprehensive automated frontend and integration testing.
-- Enhanced payroll audit trails and reporting.
-- Improved deployment and production infrastructure.
-- Expanded employee self-service capabilities.
-- More comprehensive security hardening and operational monitoring.
-- Additional payroll configuration and reporting capabilities.
+- Deployment with production-grade secrets and infrastructure.
+- Expanded automated integration and end-to-end testing.
+- More comprehensive audit trails and operational monitoring.
+- Further validation of payroll edge cases and regional payroll requirements.
+- Completion and verification of any additional delivery or notification workflows required by the original challenge.
 
 ---
 
 ## Repository
 
-**GitHub:** https://github.com/D4C-WOU/PeoplePay
+[View PeoplePay360 on GitHub](https://github.com/D4C-WOU/PeoplePay)
 
 ---
 
-*PeoplePay360 — Connecting HR operations and payroll through a unified platform.*
+_Built collaboratively as a hackathon project._
